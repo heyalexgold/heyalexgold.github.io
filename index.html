@@ -221,7 +221,7 @@
     html.mobile #content [data-widget] { margin-top: 7px; }
 
     /* the two live widgets sit inline in their pages */
-    html.mobile .gr-host, html.mobile .tt-host { position: static; top: auto; left: auto; width: auto; z-index: auto; }
+    html.mobile .gr-host, html.mobile .tt-host, html.mobile .org-host { position: static; top: auto; left: auto; width: auto; z-index: auto; }
     html.mobile .gr-map { width: 100%; height: auto; aspect-ratio: 1 / 1; }
     html.mobile .gr-overlay-top { font-size: 0.72rem; padding: 6px 10px; }
     html.mobile .gr-attrib { font-size: 0.58rem; }
@@ -307,6 +307,62 @@
 
     /* Ghost Run widget: static street map + animated ghost dots */
     .gr-host { position: absolute; top: 600px; width: 623px; z-index: 1; }
+    /* ---- organism demo (beauty page) ---- */
+    .org-host { position: absolute; top: 600px; width: 623px; z-index: 1; box-sizing: border-box; padding: 12px; background: #fff; border-radius: 4px; box-shadow: 0 1px 0 rgba(0,0,0,0.08); color: #111; font-size: 13px; line-height: 1.4;
+      --grove: #2f6a4a; --gold: #a8680a; --muted: #666; --line: #d9d9d9; --soft: #ececec; }
+    .org-host * { box-sizing: border-box; min-width: 0; }
+    .org-host button { font: inherit; color: inherit; }
+    .org-pair2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .org-pane h4 { margin: 0 0 5px; font-size: 11px; font-weight: 700; }
+    .org-view { position: relative; aspect-ratio: 4 / 3; background: var(--soft); border-radius: 3px; overflow: hidden; }
+    .org-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .2s; }
+    .org-view .date { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 3px; background: rgba(10,16,12,.62); color: #f2f4ee; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .org-view .load { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-style: italic; background: var(--soft); }
+    .org-view .load[hidden] { display: none; }
+    .org-stats { display: grid; grid-template-columns: 1.25fr 1.25fr 1fr 1.1fr; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); align-items: end; }
+    .org-host .k { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .org-host .v { font-size: 30px; line-height: 1.05; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .org-host .sm .v { font-size: 16px; line-height: 1.2; font-weight: 600; }
+    .org-host .s { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 1px; }
+    .org-say { margin: 8px 0 0; font-style: italic; font-size: 12px; line-height: 1.4; min-height: 1.4em; }
+    .org-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+    .org-host .btn { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+    .org-host .btn:hover:not(:disabled) { border-color: var(--muted); }
+    .org-host .btn:disabled { opacity: .45; cursor: default; }
+    .org-host .btn.go { background: #111; color: #fff; border-color: #111; min-width: 62px; }
+    .org-host .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+    .org-host .seg button { height: 28px; padding: 0 9px; border: 0; background: #fff; cursor: pointer; }
+    .org-host .seg button + button { border-left: 1px solid var(--line); }
+    .org-host .seg button[aria-pressed=true] { background: #111; color: #fff; }
+    .org-host .spacer { flex: 1; }
+    .org-ov { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 8px; }
+    .org-ov .lbl { font-size: 11px; color: var(--muted); }
+    .org-ov .note { font-size: 11px; color: var(--muted); font-style: italic; }
+    .org-prog { height: 3px; background: var(--soft); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+    .org-prog i { display: block; height: 100%; width: 0; background: var(--gold); }
+    .org-fig { position: relative; height: 118px; margin-top: 10px; }
+    .org-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .org-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .org-legend span::before { content: ""; display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; background: currentColor; }
+    .org-legend .dash::before { background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px); }
+    .org-low { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); align-items: start; }
+    .org-host .org-low h4 { margin: 0 0 5px; font-size: 11px; font-weight: 700; }
+    .org-host #tpl { display: block; width: 252px; height: 60px; image-rendering: pixelated; }
+    .org-host .mems { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+    .org-host .mem { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 3px; display: block; }
+    .org-host .mem canvas { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 3px; background: var(--soft); }
+    .org-host .mem .c { display: none; }
+    .org-host .mem[aria-pressed=true] canvas { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .org-host .empty { grid-column: 1 / -1; margin: 0; color: var(--muted); font-style: italic; font-size: 12px; }
+    .org-host .small { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+    #loadNote { display: none; }
+    @media (max-width: 620px) {
+      .org-pair2 { grid-template-columns: minmax(0, 1fr); }
+      .org-stats { grid-template-columns: 1fr 1fr; row-gap: 10px; }
+      .org-low { grid-template-columns: minmax(0, 1fr); }
+      .org-host #tpl { width: 100%; height: auto; aspect-ratio: 252 / 60; }
+    }
+
     .gr-map { position: relative; width: 623px; height: 623px; border-radius: 4px; overflow: hidden; background: #fff; box-shadow: 0 1px 0 rgba(0,0,0,0.08); }
     .gr-map img, .gr-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     /* controls + legend + attribution sit as one overlay on top of the map, bottom-anchored */
@@ -836,7 +892,7 @@
       <p>I recently read and was deeply influenced by this paper written by a researcher named Jurgen Schmidhuber in 2009. The title is <a href="https://arxiv.org/pdf/0812.4360" target="_blank" rel="noopener">"Driven by Compression Progress: A Simple Principle Explains Essential Aspects of Subjective Beauty, Novelty, Surprise, Interestingness, Attention, Curiosity, Creativity, Art, Science, Music, Jokes"</a>. The paper is worth the read, but in summary, Schmidhuber lays out a general mathematical definition of subjective beauty and interestingness, defining the beauty of a set of data as the quality of being compressible in a way where it can be described in much fewer bits. This suggests why we find beauty in patterns and symmetrical faces. Interestingness, by this framework, is the derivative of beauty. If new data is helping us to understand, describe, and compress our current inputs as well as our recorded memories, and therefore find them more beautiful, it is interesting until it is no longer useful in improving our compression method.</p>
       <p>To further understand and apply the idea, I built a single-level, linear autoencoder that processes vision data and gives an output of the perceived beauty and interestingness of each picture, and uses the image to train its internal data compression scheme. It is self motivated to maximize interestingness and data compression progress. For my input vision data, I used images from the <a href="https://phenocam.nau.edu/" target="_blank" rel="noopener">Phenocam database</a>, which pulls from thousands of stationary cameras pointing at nature all around the world capturing 16-48 images a day. It’s mostly pictures of crops; this data is primarily used to analyze vegetation cycles. Here is an example interface to the neural net and a demonstration of it training itself over time and developing a unique taste for what it finds interesting and beautiful:</p>
     </div>
-    <div class="blk"><p>interactive demo incoming…</p></div>
+    <div data-widget="org" data-h="738" data-gap="26"></div>
     <div class="blk">
       <p>A possible future of this project is to build several solar powered long-lifetime vision/compute units that I can place in a nice spot and they will stay there for 30+ years. They will watch and analyze the world for beauty, selectively looking at what they find interesting, training their unique data compression models. They will be disconnected from their radio frequency antennas so there can not be any output. I think beauty only exists when perceived, so maybe increasing the compute power dedicated to perceiving beauty will increase the amount of beauty in the world.</p>
     </div>
@@ -971,6 +1027,56 @@
   </article>
 </main>
 
+
+  <div class="org-host" data-page="vision">
+    <div class="org-pair2">
+      <div class="org-pane"><h4>What it sees</h4>
+        <div class="org-view">
+          <canvas id="view" width="576" height="432" aria-label="The photo it is looking at"></canvas>
+          <div class="load" id="load">Loading the year…</div>
+          <span class="date" id="date" hidden></span>
+        </div></div>
+      <div class="org-pane"><h4>How it rebuilds it</h4>
+        <div class="org-view"><canvas id="rview" width="576" height="432" aria-label="Its rebuild of the photo, from its 16 patterns"></canvas></div></div>
+    </div>
+    <div class="org-stats">
+      <div><div class="k" style="color:var(--gold)">Interestingness</div><div class="v" id="vI">–</div><div class="s">progress on its past</div></div>
+      <div><div class="k" style="color:var(--grove)">Beauty</div><div class="v" id="vB">–</div><div class="s">how easy to describe</div></div>
+      <div class="sm"><div class="k">Look</div><div class="v" id="vLook">0</div><div class="s" id="vLookS">of 1,200</div></div>
+      <div class="sm"><div class="k">Description size</div><div class="v" id="vBits">–</div><div class="s" id="vBitsS">vs. raw</div></div>
+    </div>
+    <p class="org-say" id="say">Press Play to start its year.</p>
+    <div class="org-bar">
+      <button class="btn go" id="play" disabled>Play</button>
+      <button class="btn" id="stepBtn" disabled title="Advance by one photo">Step</button>
+      <button class="btn" id="restart" disabled>Start over</button>
+      <span class="spacer"></span>
+      <div class="seg" role="group" aria-label="Speed">
+        <button data-speed="1" aria-pressed="true">Slow</button>
+        <button data-speed="4" aria-pressed="false">Fast</button>
+        <button data-speed="40" aria-pressed="false">Fastest</button>
+      </div>
+    </div>
+    <div class="org-ov">
+      <span class="lbl">Overlay</span>
+      <div class="seg" role="group" aria-label="Overlay on what it sees">
+        <button data-overlay="none" aria-pressed="true">None</button>
+        <button data-overlay="surprise" aria-pressed="false">Surprise map</button>
+        <button data-overlay="focus" aria-pressed="false">Focus region</button>
+      </div>
+      <span class="note" id="ovNote"></span>
+    </div>
+    <div class="org-prog" aria-hidden="true"><i id="progBar"></i></div>
+    <div class="org-fig"><canvas id="chart" aria-label="Chart of description size and interestingness over the year"></canvas></div>
+    <div class="org-legend"><span style="color:var(--grove)">Its description size</span><span class="dash">No vocabulary</span><span style="color:var(--gold)">Interestingness</span></div>
+    <div class="org-low">
+      <div><h4>Its vocabulary: 16 patterns, 8 × 8 px</h4><canvas id="tpl" width="252" height="60"></canvas></div>
+      <div><h4>Memories</h4><div class="mems" id="mems"><p class="empty">None yet.</p></div></div>
+    </div>
+    <p class="small" id="loadNote" role="status"></p>
+    <p class="small" id="credit">Photos: PhenoCam Network, site snodgrass1.</p>
+  </div>
+  <script src="organism/organism.js"></script>
 
   <div class="gr-host" data-page="ghostrun">
     <div class="gr-map">
@@ -1304,6 +1410,8 @@
     else if (typeof stopTurntable === 'function') stopTurntable();
     if (page === 'ghostrun') { if (typeof initGhostRun === 'function') initGhostRun(); }
     else if (typeof stopGhostRun === 'function') stopGhostRun();
+    if (page === 'vision') { if (window.initOrganism) window.initOrganism(); }
+    else if (window.orgPause) window.orgPause();
   }
   function route() {                          // the address changed (back/forward, typed or pasted link)
     const p = pageFromHash();
@@ -1450,7 +1558,7 @@
       `<div class="doc-meta"><span class="phead">Resume</span>${pages.length} pages · PDF` +
         `<div class="doc-actions"><button class="link" ${attrs}>View</button><a href="${pdf}" download="Alex_Gold_Resume.pdf">Download</a></div></div></div>`;
   }
-  const WIDGET_HOST = { tt: '.tt-host', gr: '.gr-host' };
+  const WIDGET_HOST = { tt: '.tt-host', gr: '.gr-host', org: '.org-host' };
   const SECTION_GAP = 48;                       // blank gray space above each section title
 
   for (const art of SRC.querySelectorAll('article')) {
@@ -1479,13 +1587,14 @@
   }
 
   // re-apply every block's `place` (and the two DOM widgets) for the current window width
-  const ttHost = document.querySelector('.tt-host'), grHost = document.querySelector('.gr-host');
+  const ttHost = document.querySelector('.tt-host'), grHost = document.querySelector('.gr-host'), orgHost = document.querySelector('.org-host');
   function relayout() {
     LAYOUT = layoutFor();
     for (const b of Block.all) if (b.place) { Object.assign(b, b.place(LAYOUT, b)); b.draw(); }
     if (MOBILE) return;
     ttHost.style.left = LAYOUT.widgetX + 'px';
     grHost.style.left = LAYOUT.contentX + 'px';
+    orgHost.style.left = LAYOUT.contentX + 'px';
   }
   if (!MOBILE) document.body.style.minWidth = FLOOR_W + 'px';   // below the floor the page scrolls sideways
   window.addEventListener('resize', relayout);
