@@ -207,7 +207,7 @@
     html.mobile #content figure { margin-top: 7px; padding: 10px; }
     html.mobile #content figure[data-w="2/3"] { width: 66.67%; margin-left: auto; margin-right: auto; }
     html.mobile #content figure a { display: block; }
-    html.mobile #content figure img { display: block; width: 100%; height: auto; }
+    html.mobile #content figure img, html.mobile #content figure video { display: block; width: 100%; height: auto; }
     html.mobile #content figcaption { margin-top: 10px; font-size: 13px; line-height: 19px; color: #444; }
     html.mobile #content .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
     html.mobile #content .grid figure { margin-top: 0; padding: 8px; }
@@ -297,6 +297,7 @@
     /* figure: a photo inset in a white block (like a print in a mat), with a caption line */
     .block.figure > .content { padding: 12px; }
     .block.figure img { display: block; width: 100%; object-fit: cover; }
+    .block.figure video { display: block; width: 100%; object-fit: contain; background: #000; }
     .block.figure .figcap { margin-top: 10px; font-size: 13px; line-height: 19px; color: #444; }
     .block .caption { display: block; color: #444; font-size: 0.9rem; margin-bottom: 0.5rem; }
     .block b { font-weight: 700; }
@@ -625,21 +626,20 @@
   <article id="tesla" data-route="tesla" data-title="Tesla">
     <h2>tesla</h2>
     <div class="blk">
-      <p>I am currently working as a mechanical design engineer on the drive systems team, focusing on high voltage distribution. I am the design owner of multiple parts on the vehicle side charging system for Cybercab and future vehicles.</p>
-      <p>I work on developing new vehicle programs, from high level planning and integration with large groups, to detailed, innovative part design, to ramping and manufacturing at a massive scale.</p>
+      <p>I work as a mechanical design engineer on the drive systems team, focusing on high voltage distribution. I am the design owner of multiple parts on the vehicle side charging system for Cybercab and future vehicles.</p>
     </div>
     <figure><img src="images/Tesla-Cybercab-2.jpeg" width="2726" height="1342" alt="Tesla Cybercab" loading="lazy"></figure>
     <div class="blk">
+      <h3>Mechanical design</h3>
+      <p>My day-to-day work is mechanical system design: I model parts in CATIA, calculate tolerance stackups, handle technical drawings and GD&amp;T, and work with international suppliers on DFM for plastic, metal, and electrical components. I also do technology development, optimizing new designs based on FEA and field failure data, and building, testing, and destroying physical prototypes.</p>
       <h3>Actuator integration</h3>
-      <p>I own the design and integration of an actuator system, which I have developed from an existing design to a better, more reliable product. I have dealt with every issue you can think of: electrical contact degradation, poor sealing, corrosion, environmental wear, motor burnout, fatigue failures, signal corruption, supplier inconsistencies, not enough grease, too much grease, the wrong kind of grease, and on and on.</p>
+      <p>I own the design and integration of an actuator system, which I have developed from an existing design to a more reliable, higher-performance state. I have dealt with every issue you can think of: electrical contact degradation, poor sealing, corrosion, environmental wear, motor burnout, fatigue failures, signal corruption, supplier inconsistencies, not enough grease, too much grease, the wrong kind of grease, and on and on.</p>
       <p>I have designed and soldered custom electronics to test actuators, have spent hours analyzing oscilloscope traces, and many more hours decoding CAN signals to characterize field failures.</p>
       <p>The work is ongoing as I investigate new designs and actuator types to increase reliability, decrease cost, and improve performance.</p>
       <h3>Ramping to massive scale</h3>
-      <p>My parts do not terminate as ideas and prototypes, they are actively scaling.</p>
-      <p>I have learned that the ramping process is far more intense than the design process, it turns out 0-&gt;1 is a breeze compared to 1-&gt;1,000,000. The manufacturing process magnifies weak points and teases out the 5%, 1%, and 0.1% failures. Identifying them and fixing them early and rapidly is so important, and it's something I have learned to do at Tesla. An example of this:</p>
-      <p>During ramp, the factory flagged a design problem with a part that caused a vehicle EOL issue. I dropped everything and spent the next few days designing a tester to screen out affected parts. A teammate flew a prototype to the factory and got feedback, and I hand soldered a production-worthy version which I flew to our upstream assembler and then trained line workers to use it. This contained the issue and allowed me to validate a robust design change which would get rid of the problem completely.</p>
-      <h3>Early design and prototyping</h3>
-      <p>Speed is the name of the game. In my experience, the sooner you can have a working model running representative firmware, the closer you are to rev 2. I 3D print it, destroy it, modify it, and print it again. I have also learned to be bold with designs and trying out new technology when the timeline permits it.</p>
+      <p>My parts do not terminate as ideas and prototypes; they are actively scaling.</p>
+      <p>The ramping process is far more intense than the design process: it turns out 0-&gt;1 is a breeze compared to 1-&gt;1,000,000. The manufacturing process magnifies weak points and teases out the 5%, 1%, and 0.1% failures. Identifying them and fixing them early and quickly is critical. An example of this:</p>
+      <p>During ramp, the factory flagged a design problem with a part that caused a vehicle EOL issue. I dropped everything and spent the next few days designing a tester to screen out affected parts. A teammate flew a prototype to the factory and got feedback, and I hand-soldered a production-worthy version, flew it to our upstream assembler, and trained line workers to use it. This contained the issue and allowed me to validate a robust design change that would get rid of the problem completely.</p>
     </div>
     <figure><img src="images/tesla-roadster.jpg" width="1800" height="857" alt="The Tesla Roadster" loading="lazy"></figure>
     <div class="blk">
@@ -821,7 +821,16 @@
 
   <article id="bike-chain-cleaner" data-route="bike" data-title="Bike chain cleaner">
     <h2>bike chain cleaner</h2>
-    <div class="blk"><p>content incoming…</p></div>
+    <div class="blk">
+      <p>I biked to class every day of college and had a chronically rusty chain through the winter. I designed and built an automatic bike chain cleaner that uses a NEMA 14 stepper motor to drive the chain while a peristaltic pump sprays lubricant onto the links. The system is controlled by an Arduino Uno and uses an onboard battery with a charging chip. I coded the control system entirely by hand.</p>
+    </div>
+    <figure data-w="2/3"><img src="images/bike-rusty-chain.jpg" width="1500" height="2000" alt="A rusty bike chain on the crankset" loading="lazy"></figure>
+    <div class="blk">
+      <p>I made the ridiculous mistake of never testing the enclosure's fit with the chain on a real bike, so this version doesn't fit very well. Lesson learned.</p>
+    </div>
+    <figure><img src="images/bike-cleaner-inside.jpg" width="2000" height="1500" alt="Inside the chain cleaner: stepper motor and belt drive, peristaltic pump, battery, and the Arduino with its wiring" loading="lazy"></figure>
+    <figure><img src="images/bike-cleaner-front.jpg" width="1125" height="628" alt="The chain cleaner's enclosure on a workbench, with its OLED screen, switch, and button" loading="lazy"></figure>
+    <figure><video src="images/bike-cleaner.mp4" width="960" height="540" controls playsinline preload="metadata" aria-label="The chain cleaner running"></video></figure>
   </article>
 
   <article id="beauty-as-data-compression" data-route="vision" data-title="Beauty as data compression">
@@ -1343,10 +1352,11 @@
   // a figure block: image inset in a white block with a caption; height follows the image ratio
   const FIG_PAD = 12, FIG_GAP = 10, FIG_LINE = 19;
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const figBlock = (dx, y, w, { page, src, alt, ratio, caption, lines = 1, viewer, full }) => {
+  const figBlock = (dx, y, w, { page, src, alt, ratio, caption, lines = 1, viewer, full, video }) => {
     const imgH = Math.round((w - 2 * FIG_PAD) / ratio);
     const capH = caption ? FIG_GAP + lines * FIG_LINE : 0;
-    const img = `<img src="${src}" alt="${esc(alt)}" style="height:${imgH}px">`;
+    const img = video ? `<video src="${src}" controls playsinline preload="metadata" aria-label="${esc(alt)}" style="height:${imgH}px"></video>`
+                      : `<img src="${src}" alt="${esc(alt)}" style="height:${imgH}px">`;
     // viewer: a group name — clicking opens the photo large, with prev/next through the group
     const media = viewer
       ? `<button class="thumb" data-viewer="${esc(viewer)}" data-full="${esc(full || src)}" data-caption="${esc(caption || '')}" aria-label="View larger: ${esc(alt)}">${img}</button>`
@@ -1420,8 +1430,8 @@
 
   const ratioOf = str => { const [a, b] = str.split('/').map(Number); return b ? a / b : a; };
   const figSpec = (fig, ratio) => {
-    const img = fig.querySelector('img'), a = fig.querySelector('a[href]'), cap = fig.querySelector('figcaption');
-    return { src: img.getAttribute('src'), alt: img.getAttribute('alt') || '',
+    const vid = fig.querySelector('video'), img = fig.querySelector('img') || vid, a = fig.querySelector('a[href]'), cap = fig.querySelector('figcaption');
+    return { video: !!vid, src: img.getAttribute('src'), alt: img.getAttribute('alt') || img.getAttribute('aria-label') || '',
       ratio: ratio || img.getAttribute('width') / img.getAttribute('height'),
       caption: cap ? cap.innerHTML : '', viewer: a && a.dataset.gallery, full: a && a.getAttribute('href') };
   };
