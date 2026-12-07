@@ -325,16 +325,15 @@
     .org-host .sm .v { font-size: 16px; line-height: 1.2; font-weight: 600; }
     .org-host .s { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 1px; }
     .org-say { margin: 8px 0 0; font-style: italic; font-size: 12px; line-height: 1.4; min-height: 1.4em; }
-    .org-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
-    .org-host .btn { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
-    .org-host .btn:hover:not(:disabled) { border-color: var(--muted); }
-    .org-host .btn:disabled { opacity: .45; cursor: default; }
-    .org-host .btn.go { background: #111; color: #fff; border-color: #111; min-width: 62px; }
+    .org-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
     .org-host .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
-    .org-host .seg button { height: 28px; padding: 0 9px; border: 0; background: #fff; cursor: pointer; }
+    .org-host .seg button { height: 30px; padding: 0 13px; border: 0; background: #fff; cursor: pointer; }
     .org-host .seg button + button { border-left: 1px solid var(--line); }
+    .org-host .seg button:hover:not(:disabled):not([aria-pressed=true]) { background: var(--soft); }
+    .org-host .seg button:disabled { opacity: .45; cursor: default; }
+    .org-host .seg button.go { background: #111; color: #fff; min-width: 64px; }
+    .org-host .seg button.go:hover:not(:disabled) { background: #333; }
     .org-host .seg button[aria-pressed=true] { background: #111; color: #fff; }
-    .org-host .spacer { flex: 1; }
     .org-ov { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 8px; }
     .org-ov .lbl { font-size: 11px; color: var(--muted); }
     .org-ov .note { font-size: 11px; color: var(--muted); font-style: italic; }
@@ -890,7 +889,7 @@
       <p>I recently read and was deeply influenced by this paper written by a researcher named Jurgen Schmidhuber in 2009. The title is <a href="https://arxiv.org/pdf/0812.4360" target="_blank" rel="noopener">"Driven by Compression Progress: A Simple Principle Explains Essential Aspects of Subjective Beauty, Novelty, Surprise, Interestingness, Attention, Curiosity, Creativity, Art, Science, Music, Jokes"</a>. The paper is worth the read, but in summary, Schmidhuber lays out a general mathematical definition of subjective beauty and interestingness, defining the beauty of a set of data as the quality of being compressible in a way where it can be described in much fewer bits. This suggests why we find beauty in patterns and symmetrical faces. Interestingness, by this framework, is the derivative of beauty. If new data is helping us to understand, describe, and compress our current inputs as well as our recorded memories, and therefore find them more beautiful, it is interesting until it is no longer useful in improving our compression method.</p>
       <p>To further understand and apply the idea, I built a single-level, linear autoencoder that processes vision data and gives an output of the perceived beauty and interestingness of each picture, and uses the image to train its internal data compression scheme. It is self motivated to maximize interestingness and data compression progress. For my input vision data, I used images from the <a href="https://phenocam.nau.edu/" target="_blank" rel="noopener">Phenocam database</a>, which pulls from thousands of stationary cameras pointing at nature all around the world capturing 16-48 images a day. It’s mostly pictures of crops; this data is primarily used to analyze vegetation cycles. Here is an example interface to the neural net and a demonstration of it training itself over time and developing a unique taste for what it finds interesting and beautiful:</p>
     </div>
-    <div data-widget="org" data-h="738" data-gap="7"></div>
+    <div data-widget="org" data-h="742" data-gap="7"></div>
     <div class="blk">
       <p>A possible future of this project is to build several solar powered long-lifetime vision/compute units that I can place in a nice spot and they will stay there for 30+ years. They will watch and analyze the world for beauty, selectively looking at what they find interesting, training their unique data compression models. They will be disconnected from their radio frequency antennas so there can not be any output. I think beauty only exists when perceived, so maybe increasing the compute power dedicated to perceiving beauty will increase the amount of beauty in the world.</p>
     </div>
@@ -1037,24 +1036,6 @@
       <div class="org-pane"><h4>How it rebuilds it</h4>
         <div class="org-view"><canvas id="rview" width="576" height="432" aria-label="Its rebuild of the photo, from its 16 patterns"></canvas></div></div>
     </div>
-    <div class="org-stats">
-      <div><div class="k" style="color:var(--gold)">Interestingness</div><div class="v" id="vI">–</div><div class="s">progress on its past</div></div>
-      <div><div class="k" style="color:var(--grove)">Beauty</div><div class="v" id="vB">–</div><div class="s">how easy to describe</div></div>
-      <div class="sm"><div class="k">Look</div><div class="v" id="vLook">0</div><div class="s" id="vLookS">of 1,200</div></div>
-      <div class="sm"><div class="k">Description size</div><div class="v" id="vBits">–</div><div class="s" id="vBitsS">vs. raw</div></div>
-    </div>
-    <p class="org-say" id="say">Press Play to start its year.</p>
-    <div class="org-bar">
-      <button class="btn go" id="play" disabled>Play</button>
-      <button class="btn" id="stepBtn" disabled title="Advance by one photo">Step</button>
-      <button class="btn" id="restart" disabled>Start over</button>
-      <span class="spacer"></span>
-      <div class="seg" role="group" aria-label="Speed">
-        <button data-speed="1" aria-pressed="true">Slow</button>
-        <button data-speed="4" aria-pressed="false">Fast</button>
-        <button data-speed="40" aria-pressed="false">Fastest</button>
-      </div>
-    </div>
     <div class="org-ov">
       <span class="lbl">Overlay</span>
       <div class="seg" role="group" aria-label="Overlay on what it sees">
@@ -1063,6 +1044,24 @@
         <button data-overlay="focus" aria-pressed="false">Focus region</button>
       </div>
       <span class="note" id="ovNote"></span>
+    </div>
+    <div class="org-stats">
+      <div><div class="k" style="color:var(--gold)">Interestingness</div><div class="v" id="vI">–</div><div class="s">progress on its past</div></div>
+      <div><div class="k" style="color:var(--grove)">Beauty</div><div class="v" id="vB">–</div><div class="s">how easy to describe</div></div>
+      <div class="sm"><div class="k">Look</div><div class="v" id="vLook">0</div><div class="s" id="vLookS">of 1,200</div></div>
+      <div class="sm"><div class="k">Description size</div><div class="v" id="vBits">–</div><div class="s" id="vBitsS">vs. raw</div></div>
+    </div>
+    <p class="org-say" id="say">Press Play to start its year.</p>
+    <div class="org-bar">
+      <div class="seg" role="group" aria-label="Playback">
+        <button class="go" id="play" disabled>Play</button>
+        <button id="stepBtn" disabled title="Advance by one photo">Step</button>
+        <button id="restart" disabled>Start over</button>
+      </div>
+      <div class="seg" role="group" aria-label="Speed">
+        <button data-speed="1" aria-pressed="true">Slow</button>
+        <button data-speed="40" aria-pressed="false">Fast</button>
+      </div>
     </div>
     <div class="org-prog" aria-hidden="true"><i id="progBar"></i></div>
     <div class="org-fig"><canvas id="chart" aria-label="Chart of description size and interestingness over the year"></canvas></div>

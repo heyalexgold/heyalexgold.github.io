@@ -12,7 +12,7 @@ const HOST = document.querySelector('.org-host');
 const W = 192, H = 144, GX = 24, GY = 18, NP = GX * GY, DL = 192;
 const GSX = 12, GSY = 9, GB = 16, DG = GSX * GSY * 3, KG = 8, KL = 16;
 const LEARN_P = 160, LONG_CAP = 80, SHORT_CAP = 40, SHORT_EVERY = 4, RES_PATCHES = 4;
-const FLOOR_L = 0.3, EPS_L = 2e-4, EPS_G = 5e-5, ETA_FLOOR = 0.02, CHILDHOOD = 120, MEM_FLOOR = 0.5, DUP_DIST = 5;
+const FLOOR_L = 0.3, EPS_L = 2e-4, EPS_G = 5e-5, ETA_FLOOR = 0.02, CHILDHOOD = 120, MEM_FLOOR = 0.2, DUP_DIST = 5;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
