@@ -1,0 +1,2641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alex Gold — Design engineer</title>
+  <meta name="description" content="Alex Gold is a mechanical design engineer at Tesla working on high-voltage charging hardware, actuators, and battery packs.">
+  <link rel="canonical" href="https://heyalexgold.github.io/">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Alex Gold">
+  <meta property="og:title" content="Alex Gold — Design engineer">
+  <meta property="og:description" content="Alex Gold is a mechanical design engineer at Tesla working on high-voltage charging hardware, actuators, and battery packs.">
+  <meta property="og:url" content="https://heyalexgold.github.io/">
+  <meta property="og:image" content="https://heyalexgold.github.io/images/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Alex Gold, mechanical design engineer">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Alex Gold — Design engineer">
+  <meta name="twitter:description" content="Mechanical design engineer at Tesla: high voltage distribution, actuators and mechatronics.">
+  <meta name="twitter:image" content="https://heyalexgold.github.io/images/og.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Alex Gold",
+    "url": "https://heyalexgold.github.io/",
+    "image": "https://heyalexgold.github.io/images/profile.jpg",
+    "jobTitle": "Mechanical Design Engineer",
+    "worksFor": { "@type": "Organization", "name": "Tesla" },
+    "alumniOf": { "@type": "CollegeOrUniversity", "name": "Brigham Young University" },
+    "knowsAbout": ["mechanical design", "high voltage systems", "actuators", "mechatronics", "battery systems"],
+    "sameAs": ["https://www.linkedin.com/in/alexgold36"]
+  }
+  </script>
+  <script>document.documentElement.classList.add('js'); if (matchMedia('(max-width: 1023px)').matches) document.documentElement.classList.add('mobile')</script>
+  <style>
+    :root { --red: #ff0000; /* previous softer accent: #e5392b (also #e23b2e on the speaker meter and phone badge) */ --gray: #e8e8e8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #e8e8e8;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      color: #111;
+      min-height: 1200px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- the block primitive ---------- */
+    .block {
+      position: absolute;
+      background: #fff;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      z-index: 1;                 /* above the sliding red bar */
+    }
+    .block.dragging { cursor: grabbing; }
+    .block.locked { cursor: default; touch-action: auto; }   /* click-only / static content — let touch scroll the page instead of being captured as a drag */
+    .block.locked.nav { cursor: pointer; }            /* menu items are click-only */
+    .block.locked > .handle { cursor: default; }
+    .block.plain { cursor: default; }                 /* ordinary body text/images — never draggable */
+
+    /* the active-menu indicator: a red bar living in the left gutter, between
+       the two black corner squares. z-index 0 so it slides UNDER the blocks. */
+    #navbar {
+      position: absolute;
+      background: var(--red);
+      z-index: 0;
+      top: 0; height: 0;
+    }
+
+    .block > .content {
+      position: absolute; inset: 0;
+      padding: 16px 20px;
+      overflow: hidden;
+      font-size: 20px;
+      line-height: 1.34;
+      color: #111;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .block > .content.bare { padding: 0; }
+
+    .block > .handle, .gr-host > .handle {
+      position: absolute;
+      width: 7px; height: 7px;     /* HANDLE — keep in sync with JS */
+      background: #000;
+    }
+    .handle.tl { top: -7px; left: -7px; cursor: nwse-resize; }
+    .handle.tr { top: -7px; right: -7px; cursor: nesw-resize; }
+    .handle.bl { bottom: -7px; left: -7px; cursor: nesw-resize; }
+    .handle.br { bottom: -7px; right: -7px; cursor: nwse-resize; }
+
+    /* ---------- content variants ---------- */
+    .block.nav > .content   { display: flex; align-items: center; padding: 10px 16px; font-size: 17px; line-height: 1.25; }
+
+    .block.title > .content { display: flex; align-items: center; }
+    .block.title h1 { font-size: 54px; font-weight: 500; letter-spacing: -0.01em; color: var(--red); }
+    .block.title-side > .content { padding: 9px 15px; }
+    .block.title-side h1 { font-size: 30px; }
+    .block.title-page > .content { padding: 8px 14px; }
+    .block.title-page h1 { font-size: 28px; color: #111; }
+
+    .block.sub > .content   { padding: 10px 14px; font-size: 16px; line-height: 1.22; }
+    .block.sub .item + .item { margin-top: 9px; }
+    .block.sub.open { box-shadow: 0 10px 24px rgba(0,0,0,0.16); }   /* floating popout: only shadowed once it's actually open */
+
+    .block.redcap { background: var(--red); }
+
+    .block.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 16%; display: block; }
+    .block > .content.bare img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    .block a, .block .accent { color: var(--red); text-decoration: none; }
+    .block p a, .block li a { border-bottom: 1px solid rgba(229,57,43,0.4); }
+    .block p a:hover, .block li a:hover { border-bottom-color: var(--red); }
+
+    /* the static content layer (<main id="content">): what link previews, search engines and
+       non-JavaScript readers get. With JavaScript on a wide screen it is replaced by the blocks;
+       on a narrow screen it IS the layout (see the mobile section below). */
+    html:not(.mobile) #content { max-width: 720px; margin: 0 auto; padding: 28px 20px 64px; background: #fff; font-size: 17px; line-height: 1.5; }
+    html.js:not(.mobile) #content { display: none; }
+    html:not(.mobile) #content h1 { font-size: 2.4rem; color: var(--red); font-weight: 500; }
+    html:not(.mobile) #content h2 { font-size: 1.7rem; margin: 2.2rem 0 0.8rem; }
+    html:not(.mobile) #content h3 { font-size: 1.25rem; margin: 1.4rem 0 0.4rem; }
+    html:not(.mobile) #content p, html:not(.mobile) #content ul { margin: 0 0 0.9em; }
+    html:not(.mobile) #content ul { padding-left: 1.3em; }
+    html:not(.mobile) #content a { color: var(--red); }
+    html:not(.mobile) #content nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0; margin: 1rem 0; }
+    html:not(.mobile) #content nav ul ul { display: contents; }
+    html:not(.mobile) #content .group > button { font: inherit; background: none; border: 0; padding: 0; color: inherit; }
+    html:not(.mobile) #mbar { display: none; }
+    #content img { max-width: 100%; height: auto; display: block; }
+    html:not(.mobile) #content #portrait { width: 176px; margin: 1rem 0; }
+    html:not(.mobile) #content figure { margin: 1rem 0; }
+    html:not(.mobile) #content figcaption { font-size: 0.85rem; color: #444; margin-top: 0.3rem; }
+    #content .grid[data-cols="3"] { --cols: 3; }
+    html:not(.mobile) #content .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 7px; margin: 1rem 0; }
+    html:not(.mobile) #content .grid figure { margin: 0; }
+
+    /* ---------- mobile layout (under 1024px): the same content as one column of blocks ----------
+       No canvas is built; this is plain CSS over the static content, plus a menu. */
+    html.mobile { --sqs: linear-gradient(#000,#000) top left / 7px 7px no-repeat, linear-gradient(#000,#000) top right / 7px 7px no-repeat,
+                         linear-gradient(#000,#000) bottom left / 7px 7px no-repeat, linear-gradient(#000,#000) bottom right / 7px 7px no-repeat; }
+    html.mobile body { min-height: 0 !important; min-width: 0 !important; }
+    html.mobile #navbar { display: none; }
+    html.mobile #content { display: block; max-width: 640px; margin: 0 auto; padding: 0 16px 56px; background: none; color: #111; font-size: 16.5px; line-height: 1.42; }
+    html.mobile.menu-open { overflow: hidden; }
+    /* anything drawn as a block: white, 7px black corner squares */
+    html.mobile #content .mblk, html.mobile #content article > h2, html.mobile #content article > h3.sec, html.mobile #content > header h1, html.mobile #content > header .pw,
+    html.mobile #content > header p, html.mobile #content figure, html.mobile #content nav li > a, html.mobile #content nav .group > button,
+    html.mobile #content #mhere, html.mobile #content #mmenu { position: relative; background: #fff; }
+    html.mobile #content .mblk::before, html.mobile #content article > h2::before, html.mobile #content article > h3.sec::before, html.mobile #content > header h1::before, html.mobile #content > header .pw::before,
+    html.mobile #content > header p::before, html.mobile #content figure::before, html.mobile #content nav li > a::before, html.mobile #content nav .group > button::before,
+    html.mobile #content #mhere::before, html.mobile #content #mmenu::before { content: ''; position: absolute; inset: -7px; pointer-events: none; background: var(--sqs); }
+
+    /* top bar: stays put; its red end is the menu button (the old red cap) */
+    html.mobile #mbar { display: flex; gap: 7px; position: sticky; top: 0; z-index: 60; background: var(--gray); margin: 0 -16px; padding: 16px 16px 9px; }
+    html.mobile #content #mmenu { background: var(--red); }
+    html.mobile #mmenu { display: flex; align-items: center; justify-content: center; min-width: 86px; height: 44px; padding: 0 16px; background: var(--red); color: #fff; border: 0; font: inherit; font-weight: 500; font-size: 16px; line-height: 1; cursor: pointer; }
+    html.mobile #mhere { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 44px; padding: 0 14px 0 16px; font-size: 17px; }
+    html.mobile #mhere span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html.mobile #mhere a { flex: none; color: var(--red); font-size: 27px; line-height: 1; font-weight: 500; letter-spacing: -0.02em; text-decoration: none; }
+
+    /* menu: a full-screen list of blocks; the two groups open in place */
+    html.mobile #content nav { display: none; }
+    html.mobile #content.menu-open nav { display: block; position: fixed; inset: 0; z-index: 50; background: var(--gray); overflow-y: auto; padding: 84px 16px 40px; }
+    html.mobile #content nav { --slide: cubic-bezier(.3,.7,.3,1); }
+    html.mobile #content nav ul { list-style: none; margin: 0; padding: 0; }
+    html.mobile #content nav li > a, html.mobile #content nav .group > button { display: block; width: min(100%, 250px); text-align: left; margin-top: 7px; padding: 9px 14px; font: inherit; font-size: 17px; line-height: 1.2; color: #111; text-decoration: none; border: 0; cursor: pointer; }
+    html.mobile #content nav > ul > li:first-child > a { margin-top: 0; }
+    html.mobile #content nav a.on::after { content: ''; position: absolute; left: -7px; top: 0; bottom: 0; width: 7px; background: var(--red); }
+    html.mobile #content nav .group > button::after { content: '\25B8'; float: right; color: #888; font-size: 14px; margin-top: 1px; transition: transform 0.28s ease; }
+    html.mobile #content nav .group.open > button::after { transform: rotate(90deg); }
+    /* the sub-menu slides open like the desktop popout: every item emerges together from under its parent, and the
+       list's height grows on the same curve so the rest of the menu is pushed down in step (clipped at the list's top edge) */
+    html.mobile #content nav .group > button { position: relative; z-index: 30; }
+    html.mobile #content nav .group > ul { margin-left: 24px; max-height: 0; overflow-x: visible; overflow-y: clip; visibility: hidden; transition: max-height 0.26s var(--slide), padding 0.26s var(--slide), visibility 0s 0.26s; }
+    html.mobile #content nav .group.open > ul { max-height: var(--mh, 420px); padding: 8px 0 8px; visibility: visible; transition: max-height 0.26s var(--slide), padding 0.26s var(--slide), visibility 0s; }
+    html.mobile #content nav .group li > a { width: min(100%, 226px); font-size: 15.5px; padding: 8px 14px; position: relative; z-index: 10; transform: translateY(calc(-100% - 16px - var(--i, 0) * (100% + 7px))); transition: transform 0.26s var(--slide); }
+    html.mobile #content nav .group li:first-child > a { margin-top: 0; }
+    html.mobile #content nav .group li:nth-child(1) > a { --i: 0; z-index: 14; }
+    html.mobile #content nav .group li:nth-child(2) > a { --i: 1; z-index: 13; }
+    html.mobile #content nav .group li:nth-child(3) > a { --i: 2; z-index: 12; }
+    html.mobile #content nav .group li:nth-child(4) > a { --i: 3; z-index: 11; }
+    html.mobile #content nav .group li:nth-child(n+5) > a { --i: 4; }
+    html.mobile #content nav .group.open li > a { transform: none; }
+    html.mobile #content nav .group > button::after { transition: transform 0.26s var(--slide); }
+    @media (prefers-reduced-motion: reduce) { html.mobile #content nav .group > ul, html.mobile #content nav .group li > a, html.mobile #content nav .group > button::after { transition: none !important; } }
+    /* home header: name, then photo + bio side by side */
+    html.mobile #content > header { display: none; }
+    html.mobile #content[data-current="home"] > header { display: grid; grid-template-columns: minmax(0, 1fr) 34%; grid-template-rows: auto 1fr; gap: 7px; margin-top: 60px; }
+    html.mobile #content > header h1 { grid-column: 1; grid-row: 1; padding: 10px 12px 14px; font-size: min(54px, 9vw); line-height: 1.05; font-weight: 500; letter-spacing: -0.02em; color: var(--red); text-transform: lowercase; white-space: nowrap; }
+    html.mobile #content > header p { grid-column: 1; grid-row: 2; justify-self: end; display: flex; align-items: center; padding: 12px; font-size: min(16.5px, 4.8vw); }
+    html.mobile #content > header .pw { grid-column: 2; grid-row: 1 / 3; }
+    html.mobile #content > header .pw img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 16%; }
+
+    /* pages: one visible at a time */
+    html.mobile #content article { display: none; }
+    html.mobile #content article.on { display: block; }
+    html.mobile #content article > h2 { display: inline-block; margin-top: 14px; padding: 9px 16px; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; }
+    html.mobile #content #home > h2 { margin-top: 100px; }
+    html.mobile #content article > h3.sec { display: block; width: fit-content; margin: 48px 0 0; padding: 9px 16px; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; }
+    html.mobile #content .mblk { margin-top: 7px; padding: 16px 18px; position: relative; cursor: auto; touch-action: auto; user-select: text; z-index: auto; }
+    html.mobile #content figure { margin-top: 7px; padding: 10px; }
+    html.mobile #content figure[data-w="2/3"] { width: 66.67%; margin-left: auto; margin-right: auto; }
+    html.mobile #content figure a { display: block; }
+    html.mobile #content figure img, html.mobile #content figure video { display: block; width: 100%; height: auto; }
+    html.mobile #content figcaption { margin-top: 10px; font-size: 13px; line-height: 19px; color: #444; }
+    html.mobile #content .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+    html.mobile #content .grid figure { margin-top: 0; padding: 8px; }
+    html.mobile #content .grid[data-ratio="3/2"] img { aspect-ratio: 3 / 2; object-fit: cover; }
+    html.mobile #content .grid[data-ratio="2/3"] img { aspect-ratio: 2 / 3; object-fit: cover; }
+    html.mobile #content .grid[data-ratio="4/3"] img { aspect-ratio: 4 / 3; object-fit: cover; }
+    html.mobile #content .grid[data-ratio="1/1"] img { aspect-ratio: 1 / 1; object-fit: cover; }
+    html.mobile #content .doc-card { gap: 16px; }
+    html.mobile #content .doc-card .thumb { flex: 0 0 120px; width: 120px; }
+    html.mobile #content .doc-card .thumb img { width: 120px; height: auto !important; }
+    html.mobile #content [data-widget] { margin-top: 7px; }
+
+    /* the two live widgets sit inline in their pages */
+    html.mobile .gr-host, html.mobile .tt-host, html.mobile .org-host { position: static; top: auto; left: auto; width: auto; z-index: auto; }
+    html.mobile .gr-host { position: relative; }
+    html.mobile .gr-overlay-top { font-size: 0.72rem; padding: 6px 10px; }
+    html.mobile .gr-attrib { font-size: 0.58rem; }
+    /* turntable, stacked: the device on top, the phone below */
+    html.mobile .tt-host .tt-stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "dev dev" "spk ph"; gap: 1.6rem 0.4rem; padding: 0.6rem 0 1rem; min-height: 0; overflow: visible; justify-items: center; align-items: start; }
+    html.mobile .tt-ctrl { grid-area: dev; }
+    html.mobile .tt-speaker { grid-area: spk; align-self: center; width: auto; }
+    html.mobile .tt-phone { grid-area: ph; }
+
+    /* ---- viewer: a large window over the page (documents, photo galleries) ---- */
+    html { scrollbar-gutter: stable; }
+    .block button.link { color: var(--red); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+    .block .thumb { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; font: inherit; }
+    .block .thumb:hover img { opacity: 0.9; }
+    .block a:focus-visible, .block button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    .block .doc-card { display: flex; gap: 20px; align-items: flex-start; }
+    .block .doc-card .thumb { flex: 0 0 200px; width: 200px; }
+    .block .doc-card .thumb img { display: block; width: 200px; box-shadow: 0 0 0 1px #d8d8d8; }
+    .block .doc-meta .phead { margin-bottom: 0.3rem; }
+    .block .doc-meta .doc-actions { margin-top: 0.7em; display: flex; gap: 22px; }
+
+    #viewer { position: fixed; inset: 0; z-index: 100000; display: none; background: #e8e8e8; }
+    #viewer.open { display: block; animation: vw-in .14s ease; }
+    @keyframes vw-in { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #viewer.open { animation: none; } }
+    .vw-bar { position: absolute; top: 20px; left: 20px; right: 20px; display: flex; align-items: center; gap: 30px; color: #111; font-size: 15px; }
+    .vw-title { font-weight: 600; }
+    .vw-count { color: #666; }
+    .vw-spacer { flex: 1; }
+    .vw-btn { position: relative; background: #fff; color: #111; border: 0; padding: 9px 16px; font: inherit; font-size: 15px; line-height: 1.2; text-decoration: none; cursor: pointer; }
+    .vw-btn::before { content: ''; position: absolute; inset: -7px; pointer-events: none;
+      background: linear-gradient(#000,#000) top left / 7px 7px no-repeat, linear-gradient(#000,#000) top right / 7px 7px no-repeat,
+                  linear-gradient(#000,#000) bottom left / 7px 7px no-repeat, linear-gradient(#000,#000) bottom right / 7px 7px no-repeat; }
+    .vw-btn:hover { color: var(--red); }
+    .vw-btn:focus-visible, .vw-doc:focus-visible { outline: 2px solid var(--red); outline-offset: 10px; }
+    .vw-nav { position: absolute; top: 50%; width: 44px; height: 64px; margin-top: -32px; padding: 0; font-size: 22px; }
+    .vw-prev { left: 28px; } .vw-next { right: 28px; }
+    .vw-nav:disabled { visibility: hidden; }
+    .vw-stage { position: absolute; inset: 84px 92px 36px; display: flex; align-items: center; justify-content: center; }
+    .vw-frame { position: relative; margin: 0; background: #fff; padding: 12px; }
+    .vw-frame::before { content: ''; position: absolute; inset: -7px; pointer-events: none;
+      background: linear-gradient(#000,#000) top left / 7px 7px no-repeat, linear-gradient(#000,#000) top right / 7px 7px no-repeat,
+                  linear-gradient(#000,#000) bottom left / 7px 7px no-repeat, linear-gradient(#000,#000) bottom right / 7px 7px no-repeat; }
+    .vw-img { display: block; }
+    .vw-cap { margin-top: 10px; font-size: 13px; line-height: 19px; color: #444; }
+    .vw-cap:empty { display: none; }
+    .vw-doc { display: none; position: absolute; top: 84px; bottom: 0; left: 0; right: 0; margin: 0 auto; width: min(900px, calc(100vw - 40px)); overflow-y: auto; outline: none; }
+    .vw-doc img { display: block; width: 100%; height: auto; background: #fff; margin: 0 0 7px; }
+    #viewer.mode-doc .vw-doc { display: block; }
+    #viewer.mode-doc .vw-stage, #viewer.mode-doc .vw-nav { display: none; }
+    @media (max-width: 1023px) {
+      .vw-bar { gap: 14px; flex-wrap: wrap; left: 16px; right: 16px; top: 16px; }
+      .vw-stage { inset: 78px 14px 76px; }
+      .vw-nav { top: auto; bottom: 16px; margin-top: 0; width: 64px; height: 44px; }
+      .vw-prev { left: 22px; } .vw-next { right: 22px; }
+      .vw-doc { top: 78px; width: calc(100vw - 28px); }
+    }
+
+
+    /* ---- page content ---- */
+    .block p { margin: 0; }
+    .block p + p { margin-top: 0.9em; }
+    .block ul + p { padding-top: 0.9em; }          /* padding, not margin: the last list item's own margin must add, not collapse */
+    .block h3 { display: block; font-size: 1.5rem; font-weight: 600; color: #111; margin: 18px 0 0.55rem; letter-spacing: -0.01em; }
+    .block h3:first-child { margin-top: 0; }
+    .block .phead { display: block; font-size: 1.5rem; font-weight: 600; color: #111; margin-bottom: 0.55rem; letter-spacing: -0.01em; }
+    .block ul { margin: 0.4em 0 0 1.15em; padding: 0; }
+    .block li { margin-bottom: 0.3em; }
+    .block ul.long li { margin-bottom: 0.8em; }
+    .block ul ul { margin-top: 0.5em; }
+    .block ul ul li { margin-bottom: 0.5em; }
+    .block li > p { margin-top: 0.5em; }
+    /* figure: a photo inset in a white block (like a print in a mat), with a caption line */
+    .block.figure > .content { padding: 12px; }
+    .block.figure img { display: block; width: 100%; object-fit: cover; }
+    .block.figure video { display: block; width: 100%; object-fit: contain; background: #000; }
+    .block.figure .figcap { margin-top: 10px; font-size: 13px; line-height: 19px; color: #444; }
+    .block .caption { display: block; color: #444; font-size: 0.9rem; margin-bottom: 0.5rem; }
+    .block b { font-weight: 700; }
+    /* the turntable simulation, dropped between the haptic text blocks */
+    .tt-host { position: absolute; top: 560px; width: 800px; z-index: 1; }
+    .tt-host .tt-stage { background: transparent; padding: 0.5rem 0; min-height: 0; overflow: visible; }   /* visible: the device and phone cast shadows past the stage edge */
+
+    /* Ghost Runners widget: static street map + animated ghost dots */
+    .gr-host { position: absolute; top: 600px; width: 800px; z-index: 1; }
+    .gr-host > .handle { cursor: default; }
+    /* ---- the garden (this website page): pitcher + plant box, drawn by garden/garden.js ---- */
+    .garden-room { display: none; }
+    .pothos { position: absolute; pointer-events: none; }
+    html.mobile .garden-room { display: block; position: relative; height: 420px; margin-top: 7px; }
+    .px { image-rendering: pixelated; pointer-events: none; }
+    .garden.plantbox { z-index: 2 !important; }
+    .garden.plantbox canvas { position: absolute; left: 0; bottom: 0; }
+    .garden.pitcher { z-index: 3 !important; background: none; pointer-events: none; }
+    .garden.pitcher > canvas { position: absolute; left: -77px; top: -54px; width: 244px; height: 243px; pointer-events: none; }
+    .garden.pitcher .chrome { position: absolute; inset: 0; background: #fff; pointer-events: auto; cursor: inherit; }
+    .garden.pitcher .handle { position: absolute; width: 7px; height: 7px; background: #000; cursor: inherit; }
+    .garden.pitcher .knob { position: absolute; left: 50%; top: -45px; width: 36px; height: 38px; margin-left: -18px; cursor: grab; touch-action: none; }
+    .garden.pitcher .knob.dragging { cursor: grabbing; }
+    .garden.pitcher .knob:focus { outline: none; }
+    .garden.pitcher .knob:focus-visible { outline: 2px solid var(--red); }
+    .garden-water { position: fixed; left: 0; top: 0; z-index: 490; }
+    html.mobile .garden-water { z-index: 45; }
+    @media (pointer: coarse) { .garden.plantbox .handle::after { content: ''; position: absolute; inset: -14px; } }
+    /* ---- organism demo (beauty page) ---- */
+    .org-host { position: absolute; top: 600px; width: 800px; z-index: 1; box-sizing: border-box; padding: 14px 12px 12px; background: #fff; border-radius: 4px; box-shadow: 0 1px 0 rgba(0,0,0,0.08); color: #111; font-size: 13px; line-height: 1.4;
+      --grove: #2f6a4a; --gold: #a8680a; --muted: #666; --line: #d9d9d9; --soft: #ececec; }
+    .org-host * { box-sizing: border-box; min-width: 0; }
+    .org-host button, .org-host select { font: inherit; color: inherit; }
+    .org-title { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 21px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; }
+    .org-title .tag { flex: none; padding: 3px 8px; border-radius: 3px; background: #111; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; line-height: 1.3; }
+    .org-pair2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .org-view { position: relative; aspect-ratio: 4 / 3; background: var(--soft); border-radius: 3px; overflow: hidden; }
+    .org-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .2s; }
+    .org-view .date { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 3px; background: rgba(10,16,12,.62); color: #f2f4ee; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .org-view .cap { position: absolute; left: 6px; top: 6px; z-index: 2; padding: 2px 8px; border-radius: 3px; background: rgba(255,255,255,.88); color: #111; font-size: 11px; font-weight: 700; }
+    .org-view .ovnote { position: absolute; right: 6px; top: 6px; padding: 2px 7px; border-radius: 3px; background: rgba(10,16,12,.62); color: #f2f4ee; font-size: 11px; }
+    .org-view .ovnote:empty { display: none; }
+    .org-view .load { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-style: italic; background: var(--soft); }
+    .org-view .load[hidden] { display: none; }
+    /* controls on the left, readouts on the right */
+    .org-dash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); align-items: start; }
+    .org-ctl { display: grid; gap: 8px; align-content: start; }
+    .org-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .org-host .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+    .org-host .seg button { height: 30px; padding: 0 12px; border: 0; background: #fff; cursor: pointer; }
+    .org-host .seg button + button { border-left: 1px solid var(--line); }
+    .org-host .seg button:hover:not(:disabled):not([aria-pressed=true]) { background: var(--soft); }
+    .org-host .seg button:disabled, .org-host .go:disabled { opacity: .45; cursor: default; }
+    .org-host .seg button[aria-pressed=true] { background: #111; color: #fff; }
+    .org-host .go { height: 38px; padding: 0 22px; border: 0; border-radius: 4px; background: #111; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; min-width: 92px; }
+    .org-host .go:hover:not(:disabled) { background: #333; }
+    .org-host.fresh .go { background: #ff0000; box-shadow: 0 0 0 0 rgba(255,0,0,.5); animation: orgPulse 1.8s ease-out infinite; }
+    .org-host.fresh .go:hover:not(:disabled) { background: #d90000; }
+    .org-host.fresh .go:disabled { animation: none; }
+    @keyframes orgPulse { 0% { box-shadow: 0 0 0 0 rgba(255,0,0,.5); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255,0,0,0); } }
+    @media (prefers-reduced-motion: reduce) { .org-host.fresh .go { animation: none; } }
+    .org-host .sm-btn { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+    .org-host .sm-btn:hover:not(:disabled) { border-color: var(--muted); }
+    .org-host .sm-btn:disabled { opacity: .45; cursor: default; }
+    .org-host label.sel { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+    .org-host select { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: #111; font-size: 13px; cursor: pointer; }
+    .org-say { margin: 0; font-style: italic; font-size: 12px; line-height: 1.4; min-height: 2.8em; }
+    .org-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-content: start; }
+    .org-host .k { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .org-host .v { font-size: 30px; line-height: 1.05; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .org-host .sm .v { font-size: 16px; line-height: 1.2; font-weight: 600; }
+    .org-host .s { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 1px; }
+    .org-prog { height: 3px; background: var(--soft); border-radius: 2px; margin-top: 12px; overflow: hidden; }
+    .org-prog i { display: block; height: 100%; width: 0; background: var(--gold); }
+    .org-fig { position: relative; height: 104px; margin-top: 8px; }
+    .org-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .org-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .org-legend span::before { content: ""; display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; background: currentColor; }
+    .org-legend .dash::before { background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px); }
+    .org-low { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); align-items: start; }
+    .org-host .org-low h4 { margin: 0 0 5px; font-size: 11px; font-weight: 700; }
+    .org-host #tpl { display: block; width: 252px; height: 60px; image-rendering: pixelated; }
+    .org-host .mems { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+    .org-host .mem { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 3px; display: block; }
+    .org-host .mem canvas { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 3px; background: var(--soft); }
+    .org-host .mem .c { display: none; }
+    .org-host .mem[aria-pressed=true] canvas { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .org-host .empty { grid-column: 1 / -1; margin: 0; color: var(--muted); font-style: italic; font-size: 12px; }
+    .org-host .small { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+    #loadNote { display: none; }
+    @media (max-width: 620px) {
+      .org-pair2 { grid-template-columns: minmax(0, 1fr); }
+      .org-dash { grid-template-columns: minmax(0, 1fr); }
+      .org-low { grid-template-columns: minmax(0, 1fr); }
+      .org-host #tpl { width: 100%; height: auto; aspect-ratio: 252 / 60; }
+    }
+
+    .gr-map { position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; background: #fff; }
+    .gr-map img, .gr-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    /* controls + legend + attribution sit as one overlay on top of the map, bottom-anchored */
+    .gr-overlay { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: rgba(255,255,255,0.88); backdrop-filter: blur(3px); padding: 10px 14px 12px; }
+    .gr-overlay-top { position: absolute; left: 0; right: 0; top: 0; z-index: 2; background: rgba(255,255,255,0.88); backdrop-filter: blur(3px); padding: 8px 14px; font-size: 0.85rem; color: #444; }
+    .gr-controls { display: flex; align-items: center; gap: 10px; }
+    .gr-playbtn { width: 30px; height: 30px; border-radius: 50%; border: none; background: #111; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; }
+    .gr-playbtn svg { width: 12px; height: 12px; fill: currentColor; display: block; }
+    .gr-slider { flex: 1; accent-color: #ff0000; }
+    .gr-time { font-variant-numeric: tabular-nums; font-size: 0.8rem; color: #444; min-width: 84px; text-align: right; }
+    .gr-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 0.72rem; color: #444; }
+    .gr-legend .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    .gr-attrib { margin-top: 6px; font-size: 0.64rem; color: #999; }
+    .gr-attrib a { color: inherit; }
+    .tt-stage {
+      position: relative;
+      width: 100%; min-height: 460px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 1.5rem 2rem;
+      background: #f4f5f7;
+      overflow: auto;
+      flex-wrap: wrap;
+    }
+    .tt-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    /* speaker */
+    .tt-speaker { width: 150px; }
+    .spk-graphic {
+      position: relative;
+      width: 110px; height: 150px;
+      border-radius: 12px;
+      background: #2c3137;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: space-around;
+      padding: 14px 0;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+    }
+    .spk-cone {
+      width: 66px; height: 66px; border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, #4a5158 30%, #1c2024 75%);
+      box-shadow: inset 0 0 0 4px #20242a;
+    }
+    .spk-cone.small { width: 34px; height: 34px; }
+    .spk-meter {
+      width: 110px; height: 3px;
+      background: #d7dde2; border-radius: 2px; overflow: hidden;
+    }
+    #spkMeter { height: 100%; width: 0%; background: #ff0000; transition: width 0.05s linear; }
+    .tt-label {
+      text-align: center;
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #9aa3ad;
+      font-weight: 700;
+    }
+
+    /* device — machined / CNC aluminum */
+    .tt-device {
+      background:
+        linear-gradient(135deg, #dfe2e5 0%, #c2c6cb 38%, #cdd1d5 52%, #abb0b5 100%);
+      border-radius: 20px;
+      border-top-left-radius: 98px;
+      border: 1px solid rgba(255,255,255,0.6);
+      padding: 14px 1.2rem 1.4rem 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.28),
+                  inset 0 1px 0 rgba(255,255,255,0.8),
+                  inset 0 -2px 6px rgba(0,0,0,0.12);
+      display: grid;
+      grid-template-columns: auto auto;
+      grid-template-rows: auto auto;
+      gap: 1.1rem 1rem;
+      align-items: start;
+    }
+    #ttPlatter {
+      grid-row: 1 / 3;
+      width: 168px; height: 168px;
+      cursor: grab;
+      touch-action: none;
+      border-radius: 50%;
+    }
+    #ttPlatter:active { cursor: grabbing; }
+    /* 0.96" OLED: 128x64 monochrome pixels, drawn 1:1 then upscaled crisply */
+    #ttOled {
+      width: 124px; height: 58px;
+      background: #000;
+      border-radius: 6px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      align-self: start;
+      margin-top: 5px;              /* top buffer matches the right-hand one */
+      box-shadow: 0 0 0 3px #15181b, 0 0 0 4px rgba(255,255,255,0.5),
+                  inset 0 0 8px rgba(0,0,0,0.8);
+    }
+    .tt-knob {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #4a5158, #2a2e33 70%);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      justify-self: center;
+    }
+    .tt-knob:active { cursor: grabbing; }
+    .tt-knob::after {
+      content: '';
+      position: absolute;
+      left: 50%; top: 8px;
+      width: 4px; height: 16px;
+      margin-left: -2px;
+      border-radius: 2px;
+      background: #d7dde2;
+      transform-origin: 50% 24px;
+      transform: rotate(var(--knob, 0deg));
+    }
+    .tt-buttons {
+      grid-column: 1 / 3;
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+      width: 100%;
+    }
+    .tt-buttons button {
+      flex: 1;
+      height: 56px;
+      border: none;
+      border-radius: 12px;
+      background: #2c3137;
+      color: #cdd3d9;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .tt-buttons button svg { width: 26px; height: 26px; fill: currentColor; display: block; }
+    .tt-buttons button:active { transform: translateY(1px); }
+
+    /* phone — iPhone style */
+    .tt-phone .phone-frame {
+      position: relative;
+      width: 212px;
+      background: #0b0b0d;
+      border-radius: 40px;
+      padding: 9px;
+      box-shadow: 0 16px 34px rgba(0,0,0,0.32), inset 0 0 0 2px #2c2c30;
+    }
+    .phone-island {
+      position: absolute;
+      top: 16px; left: 50%; transform: translateX(-50%);
+      width: 78px; height: 20px;
+      background: #000; border-radius: 12px; z-index: 3;
+    }
+    .phone-screen {
+      position: relative;
+      overflow: hidden;             /* clip child shadows (notification, album art) to the rounded screen */
+      background: #f2f2f7;
+      border-radius: 32px;
+      padding: 0.4rem 0.65rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      min-height: 392px;
+    }
+    .phone-statusbar {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.74rem; font-weight: 700; color: #111;
+      padding: 0.5rem 0.7rem 0.1rem;
+    }
+    .sb-right { display: flex; align-items: center; gap: 5px; }
+    .sb-sig {
+      width: 17px; height: 10px;
+      background: linear-gradient(90deg,#111 0 3px,transparent 3px 4px,#111 4px 7px,
+                  transparent 7px 8px,#111 8px 11px,transparent 11px 12px,#111 12px 17px);
+    }
+    .sb-bat {
+      width: 20px; height: 10px; border: 1px solid #111;
+      border-radius: 2px; position: relative;
+    }
+    .sb-bat::before { content:''; position:absolute; inset:1.5px; width:65%; background:#111; border-radius:1px; }
+    .sb-bat::after { content:''; position:absolute; right:-3px; top:3px; width:2px; height:4px; background:#111; border-radius:1px; }
+
+    /* iOS notification card */
+    .ph-notif {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: rgba(255,255,255,0.96);
+      border-radius: 17px;
+      padding: 0.5rem 0.55rem;
+      box-shadow: 0 5px 16px rgba(0,0,0,0.09);
+    }
+    .ph-notif-app {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: #ff0000; color: #fff;
+      font-size: 0.62rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .ph-notif-text { display: flex; flex-direction: column; line-height: 1.25; flex: 1; min-width: 0; }
+    .ph-notif-text strong { font-size: 0.72rem; color: #111; }
+    .ph-notif-text span { font-size: 0.72rem; color: #555; }
+    .ph-join {
+      font: inherit; font-size: 0.74rem; font-weight: 600;
+      border: none; border-radius: 15px;
+      background: #0a84ff; color: #fff;
+      padding: 0.34rem 0.75rem; cursor: pointer; flex-shrink: 0;
+    }
+    .ph-join:active { transform: translateY(1px); }
+    .ph-join.in { background: #ff3b30; }
+
+    /* now playing */
+    .phone-music { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.3rem 0.35rem 0; }
+    .np-art {
+      width: 100%; aspect-ratio: 1;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #c0392b, #8e44ad);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.18);
+    }
+    .np-title { font-size: 1.05rem; font-weight: 700; color: #111; }
+    .np-artist { font-size: 0.82rem; color: #8a8a8e; margin-top: -0.35rem; }
+    .ph-transport {
+      display: flex; align-items: center; justify-content: center; gap: 1.6rem;
+      margin-top: 0.35rem;
+    }
+    .ph-transport button {
+      border: none; background: none; cursor: pointer; color: #111; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ph-transport button svg { width: 28px; height: 28px; fill: currentColor; display: block; }
+    .ph-transport #phPlay svg { width: 42px; height: 42px; }
+    .ph-transport button:active { opacity: 0.5; }
+
+    .ph-vol { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.55rem; }
+    .ph-vol-icon { width: 14px; height: 14px; flex-shrink: 0; }
+    .ph-vol-min {
+      background: radial-gradient(circle, #111 30%, transparent 32%) center/4px 4px no-repeat;
+    }
+    .ph-vol-max {
+      background: radial-gradient(circle, #111 30%, transparent 32%) center/10px 10px no-repeat;
+    }
+    .ph-vol input[type=range] {
+      flex: 1; -webkit-appearance: none; appearance: none;
+      background: transparent; height: 18px; cursor: pointer;
+    }
+    .ph-vol input[type=range]::-webkit-slider-runnable-track {
+      height: 4px; border-radius: 2px; background: #d1d1d6;
+    }
+    .ph-vol input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; border: 1px solid #c5c5c9;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      margin-top: -6px;
+    }
+    .ph-vol input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: #d1d1d6; }
+    .ph-vol input[type=range]::-moz-range-thumb {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #fff; border: 1px solid #c5c5c9;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+
+  </style>
+</head>
+<body>
+
+<main id="content">
+  <div id="mbar">
+    <button id="mmenu" type="button" aria-expanded="false" aria-controls="site-nav"><span class="lbl">menu</span></button>
+    <div id="mhere"><span id="mhere-label">home</span><a href="#home">alex gold</a></div>
+  </div>
+  <header>
+    <h1>Alex Gold</h1>
+    <p id="bio">mechanical engineer<br>multi-disciplinarian<br>busy bee</p>
+    <div class="pw"><img id="portrait" src="images/profile.jpg" width="1179" height="1712" alt="Alex Gold"></div>
+  </header>
+  <nav id="site-nav" aria-label="Pages">
+    <ul>
+      <li><a href="#home">home</a></li>
+      <li><a href="#tesla">tesla</a></li>
+      <li><a href="#turntable">haptic audio controller</a></li>
+      <li><a href="#fsae">fsae formula e</a></li>
+      <li class="group"><button type="button" aria-expanded="false">past projects</button>
+        <ul>
+          <li><a href="#bike-chain-cleaner">bike chain cleaner</a></li>
+          <li><a href="#ghost-run">Strava ghost runners</a></li>
+        </ul>
+      </li>
+      <li class="group"><button type="button" aria-expanded="false">creative work</button>
+        <ul>
+          <li><a href="#beauty-as-data-compression">beauty as data compression</a></li>
+          <li><a href="#film">film</a></li>
+          <li><a href="#sewing-projects">sewing projects</a></li>
+          <li><a href="#this-website">this website</a></li>
+        </ul>
+      </li>
+      <li><a href="#resume">resume / contact me</a></li>
+    </ul>
+  </nav>
+
+  <article id="home" data-route="home" data-title="Alex Gold">
+    <h2>about</h2>
+    <div class="blk">
+      <p>Hey, I'm Alex Gold. I'm an engineer who loves spinning CAD, despises CTE mismatches, and doesn't mind frying a resistor.</p>
+      <p>I'm a mechanical design engineer on <a href="#tesla">Tesla</a>'s high-voltage distribution team, designing charging hardware and actuators built for massive scale. At BYU I studied mechanical engineering with a focus on high-voltage electronics, mechatronics, and battery chemistry, and helped found the Formula SAE Electric team, where I <a href="#fsae">designed the inside of its battery pack</a>. Outside work, my bench (dining table) is full of <a href="#turntable">side projects</a>.</p>
+      <p>Above all, I just want to build.</p>
+    </div>
+  </article>
+
+  <article id="tesla" data-route="tesla" data-title="Tesla">
+    <h2>tesla</h2>
+    <div class="blk">
+      <p>I work as a mechanical design engineer on the drive systems team, focusing on high voltage distribution. I am the design owner of multiple parts on the vehicle side charging system for Cybercab and future vehicles.</p>
+    </div>
+    <figure><img src="images/Tesla-Cybercab-2.jpeg" width="2726" height="1342" alt="Tesla Cybercab" loading="lazy"></figure>
+    <div class="blk">
+      <h3>Mechanical design</h3>
+      <p>My day-to-day work is mechanical system design: I model parts in CATIA, calculate tolerance stackups, handle technical drawings and GD&amp;T, and work with international suppliers on DFM for plastic, metal, and electrical components. I also do technology development, optimizing new designs based on FEA and field failure data, and building, testing, and destroying physical prototypes.</p>
+      <h3>Actuator integration</h3>
+      <p>I own the design and integration of an actuator system, which I have developed from an existing design to a more reliable, higher-performance state. I have dealt with every issue you can think of: electrical contact degradation, poor sealing, corrosion, environmental wear, motor burnout, fatigue failures, signal corruption, supplier inconsistencies, not enough grease, too much grease, the wrong kind of grease, and on and on.</p>
+      <p>I have designed and soldered custom electronics to test actuators, have spent hours analyzing oscilloscope traces, and many more hours decoding CAN signals to characterize field failures.</p>
+      <p>The work is ongoing as I investigate new designs and actuator types to increase reliability, decrease cost, and improve performance.</p>
+      <h3>Ramping to massive scale</h3>
+      <p>My parts do not terminate as ideas and prototypes; they are actively scaling.</p>
+      <p>The ramping process is far more intense than the design process: it turns out 0-&gt;1 is a breeze compared to 1-&gt;1,000,000. The manufacturing process magnifies weak points and teases out the 5%, 1%, and 0.1% failures. Identifying them and fixing them early and quickly is critical. An example of this:</p>
+      <p>During ramp, the factory flagged a design problem with a part that caused a vehicle EOL issue. I dropped everything and spent the next few days designing a tester to screen out affected parts. A teammate flew a prototype to the factory and got feedback, and I hand-soldered a production-worthy version, flew it to our upstream assembler, and trained line workers to use it. This contained the issue and allowed me to validate a robust design change that would get rid of the problem completely.</p>
+    </div>
+    <figure><img src="images/tesla-roadster.jpg" width="1800" height="857" alt="The Tesla Roadster" loading="lazy"></figure>
+    <div class="blk">
+      <h3>Innovative and careful design for manufacturing</h3>
+      <p>Anything that can go wrong in production will go wrong. Taking the effort to carefully make an engineering drawing that lists every part requirement and lays out a precise testing strategy at the tier 1 and tier 2+ suppliers is something that pays itself back 50x later in the manufacturing process.</p>
+      <h3>Full vehicle development</h3>
+      <p>I was deeply involved in the early development stages of a future vehicle, working with a group of other subsystem owners to establish the vehicle architecture from the ground up to meet the design objectives. I learned to voice our requirements and flag issues early, and that people are much more likely to compromise on their designs to give you what you need through an in-person talk than over messages. It is a tight balance of using existing proven technologies and taking a risk on something new for meaningful performance gains.</p>
+    </div>
+  </article>
+
+  <article id="fsae" data-route="fsae" data-title="FSAE Formula E">
+    <h2>fsae formula e</h2>
+    <div class="blk">
+      <p>I was a founding member of the FSAE Formula Electric team at BYU. Within two years, we built a functional car and sent it to competition and it passed accumulator safety check (a very difficult task for a rookie team).</p>
+    </div>
+    <div class="grid" data-cols="2" data-fit="height" style="grid-template-columns: 1.333fr 0.75fr">
+      <figure><img src="images/fsae-car.jpg" width="1400" height="1050" alt="The FSAE Formula Electric car" loading="lazy"></figure>
+      <figure><img src="images/fsae-full-pack.jpg" width="1200" height="1600" alt="The full accumulator seen from above, with four battery modules and orange high voltage connectors inside the enclosure" loading="lazy"></figure>
+    </div>
+    <div class="blk">
+      <h3>Year 1</h3>
+      <p>In the first year, me and a group of equally ambitious and unqualified students designed the electric powertrain and built it for a trial chassis. We used a custom designed and built-to-spec pack and an off the shelf inverter and motor. Year 1 was super scrappy, it was nowhere close to rules compliant, and we were barely able to get the motor spinning, but it did spin! It was the necessary foundation for the next year and exposed the areas that I needed more knowledge in.</p>
+      <h3>Year 2</h3>
+      <p>This is when it got real. Me and a group of 8 other engineers designed and built a custom 403 V max (96s5p) accumulator (battery pack) from scratch. Me and a friend <a href="https://lens-thinkering.github.io" target="_blank" rel="noopener">Landon</a> were the only ones who had been part of the high voltage team in year one.</p>
+      <p>The areas I owned were overall pack layout, collector plates with integrated fuses, thermal sensing, and BMS integration. In each of these areas I led design discussions, performed experiments and simulations, made decisions, and documented my work.</p>
+    </div>
+    <div class="grid" data-cols="2" data-fit="height" style="grid-template-columns: 1.333fr 1.033fr">
+      <figure><img src="images/fsae-pack.jpg" width="1400" height="1050" alt="The assembled accumulator with its orange high voltage connector" loading="lazy"><figcaption>The assembled accumulator</figcaption></figure>
+      <figure><img src="images/fsae-modules.jpg" width="1400" height="1355" alt="Assembling battery modules" loading="lazy"><figcaption>I also assembled many, many modules.</figcaption></figure>
+    </div>
+    <div class="blk">
+      <p>Here is some of my work for the collector plates I did. One key FSAE rule was that every cell must have its own fuse to prevent parallel groups from igniting if one cell has an internal short. I integrated these fuses into the collector plates to save significant cost and assembly time. To design and validate these collectors, I wrote matlab functions which simulated the thermal model from first principals. I used these results as a starting point, and used a custom (and sketchy) testing rig to precisely verify the fusing time of my prototypes at different currents. Please note the handmade water cooled stainless steel coil resistor with adjustable resistance. Much consideration was also put towards manufacturing, spot welding compatibility, and cost.</p>
+    </div>
+    <div class="grid" data-cols="2">
+      <figure><img src="images/fsae-fuse-rig.jpg" width="1400" height="1050" alt="Fuse time testing rig" loading="lazy"><figcaption>Fuse time testing rig</figcaption></figure>
+      <figure><img src="images/fsae-collector.jpg" width="1400" height="1050" alt="A finished copper collector plate" loading="lazy"><figcaption>The final product</figcaption></figure>
+    </div>
+    <div class="blk">
+      <p>We finished the pack, sent the car to competition in 2023, and passed accumulator technical inspection, which I am very proud of.</p>
+    </div>
+  </article>
+
+  <article id="resume" data-route="resume" data-title="Resume / contact">
+    <h2>resume / contact</h2>
+    <div class="blk" data-kind="doc" data-title="Resume" data-pages="images/resume-1.jpg?v=d75dadd0,images/resume-2.jpg?v=d75dadd0,images/resume-3.jpg?v=d75dadd0" data-pdf="files/Alex_Gold_Resume.pdf?v=d75dadd0">
+      <h3>Resume</h3>
+      <p><a href="files/Alex_Gold_Resume.pdf?v=d75dadd0">Alex Gold — Resume (PDF, 3 pages)</a></p>
+    </div>
+    <div class="blk">
+      <p>Got criticism of my projects, suggestions for the perfect bag, or would like to give me some money? Send me an email.</p>
+      <p>LinkedIn: <a href="https://www.linkedin.com/in/alexgold36" target="_blank" rel="noopener">linkedin.com/in/alexgold36</a><br>
+      Email: <a href="mailto:mr.alex.m.gold@gmail.com">mr.alex.m.gold@gmail.com</a></p>
+    </div>
+    <h3 class="sec">Informal resume</h3>
+    <div class="blk">
+      <h3>Tesla</h3>
+      <p>The job where I learned:</p>
+      <ul>
+        <li>How to make beautiful, robust, usable CAD</li>
+        <li>To work with very large groups to design a full vehicle from nothing</li>
+        <li>How to plan engineering timelines for realistic design cycles and manage my priorities when I have too much work</li>
+        <li>How to work with layers of suppliers to produce parts that meet our specifications, and track down issues when problems arise</li>
+      </ul>
+      <p>Key skills:</p>
+      <ul>
+        <li>Complex part design using CATIA 3DX, Ansys</li>
+        <li>Hands on experience with almost every manufacturing technique out there</li>
+        <li>Data analysis using python, matlab, AI</li>
+      </ul>
+    </div>
+    <div class="blk">
+      <h3>BYU Racing</h3>
+      <p>The job where I learned:</p>
+      <ul>
+        <li>How to design a full sized battery pack for an electric vehicle</li>
+        <li>Knowing the requirements first is a super critical key</li>
+        <li>Real life testing beats computer models 4 times out of 5</li>
+        <li>How to work collaboratively with a large engineering team</li>
+      </ul>
+      <p>Key skills:</p>
+      <ul>
+        <li>High voltage system design</li>
+        <li>Design choice documentation</li>
+        <li>DAQ instrumentation for experimental data</li>
+      </ul>
+    </div>
+    <div class="blk">
+      <h3>Lion Energy</h3>
+      <p>The job where I learned:</p>
+      <ul>
+        <li>The mechanical and electrical structure of commercial battery storage systems</li>
+        <li>The process for turning a design into a small batch of prototypes</li>
+        <li>How to work with FW teams</li>
+        <li>How to not get shocked by live packs</li>
+      </ul>
+      <p>Key skills:</p>
+      <ul>
+        <li>Solidworks assembly design and mechanical + thermal FEA tools</li>
+        <li>Prototype manufacturing</li>
+        <li>Teardown and analysis for benchmarking</li>
+      </ul>
+    </div>
+    <div class="blk">
+      <h3>Battery material research lab</h3>
+      <p>The job where I learned:</p>
+      <ul>
+        <li>How to be extremely scrappy</li>
+        <li>That I can throw myself into a new engineering discipline and become useful within a few weeks</li>
+        <li>What the research process looks like</li>
+        <li>Everything I know about battery chemistry</li>
+      </ul>
+      <p>Key skills:</p>
+      <ul>
+        <li>Battery analysis tools like Arbin cyclers</li>
+        <li>Debugging Aliexpress manufacturing equipment</li>
+        <li>Manual machining</li>
+      </ul>
+    </div>
+    <div class="blk">
+      <h3>Market Basket</h3>
+      <p>The job where I learned:</p>
+      <ul>
+        <li>How to pack a grocery bag (eggs on top)</li>
+        <li>You can come back from anything, even dropping a customer's cheesecake facedown on the checkout conveyor</li>
+      </ul>
+      <p>Skills:</p>
+      <ul>
+        <li>Organizing cereal boxes into extremely straight rows</li>
+      </ul>
+    </div>
+  </article>
+
+  <article id="turntable" data-route="haptic" data-title="Haptic audio controller">
+    <h2>haptic audio controller</h2>
+    <div class="blk">
+      <p>I am working on a bluetooth device that sits on my desk and gives physical interfaces to basic audio controls for music and meetings. I am incorporating a little turntable-style platter that turns as audio plays through it and can be used to scratch back over a song or meeting you are in (inspired by Teenage Engineering OB-4). I'm always listening to music and connecting to meetings through my phone, but I don't want to have it out all the time to handle controls.</p>
+    </div>
+    <div class="grid" data-cols="2" data-fit="height" style="grid-template-columns: 0.912fr 1.333fr">
+      <figure><a href="images/haptic-sketches.jpg" data-gallery="haptic"><img src="images/haptic-sketches.jpg" width="1000" height="1096" alt="Hand-drawn layout sketches, screen mockups and a layered assembly of the haptic audio controller" loading="lazy"></a><figcaption>Early sketches</figcaption></figure>
+      <figure><a href="images/haptic-breadboard.jpg" data-gallery="haptic"><img src="images/haptic-breadboard.jpg" width="1800" height="1350" alt="Breadboard prototype with a volume knob, buttons, a small OLED screen and the gimbal motor" loading="lazy"></a><figcaption>Breadboard prototype</figcaption></figure>
+    </div>
+    <div class="blk">
+      <p>My technical motivations for the project:</p>
+      <ul>
+        <li>Buttery smooth haptic interfacing</li>
+        <li>Use field-oriented control on a brushless DC motor with a magnetic encoder</li>
+        <li>Low latency communication and processing (&lt;10ms)</li>
+        <li>PCBA design</li>
+        <li>Industrial design for the housing</li>
+      </ul>
+    </div>
+    <div data-widget="tt" data-h="507" data-gap="30"></div>
+    <div class="blk">
+      <h3>Architecture</h3>
+      <ul class="long">
+        <li>Built around an ESP32-S3 chip, quick processing speeds and double cores were a key requirement (core 0 strictly handles motor control and feedback, core 1 handles audio buffer, screen, user input)</li>
+        <li>Motor is a brushless DC gimbal motor driven by a DRV8313 three-phase driver, with field-oriented control running on the ESP32 via the open-source SimpleFOC library and a 14-bit AS5048A magnetic encoder for rotor angle. I spent a long time on motor choice, and considered using a small brushed motor with physical gearing and clutch, similar to a real turntable, but I decided on a gimbal motor because of the total integration and small packaging of the motor, magnetic encoder, and mechanical structure. I also found the SimpleFOC open-source library which unlocked precise control at very low speeds and has an active community which I referenced for the firmware. I've spent a long time tuning the control method and filtering for this to make the feel correct with very low cogging. Tying an audio output to motor velocity makes this matter a lot; high frequency wobble you can't physically feel shows up as noticeable audio distortion in the highs and lows.</li>
+        <li>I want this to be powered by a usb-c connection that can be plugged into a laptop, so the power draw is limited. This governed the max reaction torque of the platter motor, and required me to add a boost converter to bump up the voltage for my motor. During normal operation the closed-loop motor controls run at shockingly low power (&lt;0.1 watts) so system cooling is not a concern.</li>
+      </ul>
+    </div>
+    <div class="grid" data-cols="2" data-fit="height" style="grid-template-columns: 1.438fr 1.118fr">
+      <figure><a href="images/haptic-schematic.png" data-gallery="haptic"><img src="images/haptic-schematic.png" width="1962" height="1364" alt="KiCad schematic of the controller board" loading="lazy"></a><figcaption>Schematic</figcaption></figure>
+      <figure><a href="images/haptic-pcb.png" data-gallery="haptic"><img src="images/haptic-pcb.png" width="1312" height="1174" alt="PCB layout with five switches along the front edge and a cutout for the motor" loading="lazy"></a><figcaption>PCB layout, in progress</figcaption></figure>
+    </div>
+    <div class="blk">
+      <ul class="long">
+        <li>Firmware is based around three main processing systems:
+          <ul>
+            <li>Audio and visuals: In core 1 on the ESP32, audio is pulled in through a bluetooth connection from a coprocessor chip and fed into a ring buffer which overwrites itself about every 80 seconds. The audio is fed out through a DAC to a line-out, the audio position and rate of output is set by a pointer which references the motor position and velocity.</li>
+            <li>Motor controls: In core 0, the motor is controlled using a closed loop system from the SimpleFOC library, which references the encoder.</li>
+            <li>Bluetooth: The ESP32-S3 supports only Bluetooth LE, so it can't receive standard A2DP audio from a phone or laptop. A coprocessor handles Bluetooth Classic and passes the audio to the S3 over I2S.</li>
+          </ul>
+          <p>I defined the architecture, timing budget and control approach, used Claude Code to write most of the firmware, then debugged and tuned it on hardware. This system took a lot of refining, I added a velocity filter and a calibration cycle that the motor spins through during boot to measure cogging due to the permanent magnets, which it then compensates for. Thanks to the simpleFOC community for that one. I really wanted to do bluetooth in and bluetooth out to airpods, but airpods make this so unfriendly, and it added too much complexity and mostly would have made the latency too high to be usable in a meeting or get a responsive feel at the turntable.</p>
+        </li>
+      </ul>
+      <p>This project is in progress.</p>
+    </div>
+    <figure><a href="images/haptic-cad.png?v=2" data-gallery="haptic"><img src="images/haptic-cad.png?v=2" width="1154" height="994" alt="CAD model of the enclosure with platter, screen, volume knob and five keys" loading="lazy"></a><figcaption>Enclosure CAD</figcaption></figure>
+  </article>
+
+  <article id="ghost-run" data-route="ghostrun" data-title="Strava ghost runners">
+    <h2>Strava ghost runners</h2>
+    <div class="blk">
+      <p>I am a man of habit. I run the same 2.3 mile loop around the neighborhood several days a week before work. On a recent run, I thought about how enjoyable it would be to run among all the past versions of myself. I requested my data from Strava and used Xcode to create a visualization app that I could use while running.</p>
+      <p>Technical motivations for this project:</p>
+      <ul>
+        <li>iOS app development through Xcode</li>
+        <li>API integration</li>
+        <li>Functional design and UI</li>
+      </ul>
+    </div>
+    <div class="pair">
+      <div data-widget="gr" data-w="5/8"></div>
+      <figure data-w="2/3"><img src="images/ghost-run-app.png" width="1179" height="2556" alt="Ghost Runners app mid-run: position in pack, a map of nearby ghost runners, and race controls" loading="lazy"><figcaption>Actual screenshot of the app, taken mid-run</figcaption></figure>
+    </div>
+  </article>
+
+  <article id="thermal-camera" data-route="thermal" data-title="Thermal printer camera">
+    <h2>thermal printer camera</h2>
+    <div class="blk"><p>content incoming…</p></div>
+  </article>
+
+  <article id="bike-chain-cleaner" data-route="bike" data-title="Bike chain cleaner">
+    <h2>bike chain cleaner</h2>
+    <div class="blk">
+      <p>I biked to class every day of college and had a chronically rusty chain through the winter. I designed and built an automatic bike chain cleaner that uses a NEMA 14 stepper motor to drive the chain while a peristaltic pump sprays lubricant onto the links. The system is controlled by an Arduino Uno and uses an onboard battery with a charging chip. I coded the control system entirely by hand.</p>
+      <p>I made the ridiculous mistake of never testing the enclosure's fit with the chain on a real bike, so this version doesn't fit very well. Lesson learned.</p>
+    </div>
+    <figure><img src="images/bike-cleaner-front.jpg" width="1125" height="628" alt="The chain cleaner's enclosure on a workbench, with its OLED screen, switch, and button" loading="lazy"></figure>
+    <figure><video src="images/bike-cleaner.mp4" width="960" height="540" controls playsinline preload="none" aria-label="Watch the cleaner run (video)"><a href="images/bike-cleaner.mp4">Watch the cleaner run (video)</a></video></figure>
+    <figure><img src="images/bike-cleaner-inside.jpg" width="2000" height="1500" alt="Inside the chain cleaner: stepper motor and belt drive, peristaltic pump, battery, and the Arduino with its wiring" loading="lazy"></figure>
+  </article>
+
+  <article id="beauty-as-data-compression" data-route="vision" data-title="Beauty as data compression">
+    <h2>beauty as data compression</h2>
+    <div class="blk">
+      <p>I recently read and was deeply influenced by this paper written by a researcher named Jurgen Schmidhuber in 2009. The title is <a href="https://arxiv.org/pdf/0812.4360" target="_blank" rel="noopener">"Driven by Compression Progress: A Simple Principle Explains Essential Aspects of Subjective Beauty, Novelty, Surprise, Interestingness, Attention, Curiosity, Creativity, Art, Science, Music, Jokes"</a>. The paper is worth the read, but in summary, Schmidhuber lays out a general mathematical definition of subjective beauty and interestingness, defining the beauty of a set of data as the quality of being compressible in a way where it can be described in much fewer bits. This suggests why we find beauty in patterns and symmetrical faces. Interestingness, by this framework, is the derivative of beauty. If new data is helping us to understand, describe, and compress our current inputs as well as our recorded memories, and therefore find them more beautiful, it is interesting until it is no longer useful in improving our compression method.</p>
+      <p>To further understand and apply the idea, I built a single-level, linear autoencoder that processes vision data and gives an output of the perceived beauty and interestingness of each picture, and uses the image to train its internal data compression scheme. It is self motivated to maximize interestingness and data compression progress. For my input vision data, I used images from the <a href="https://phenocam.nau.edu/" target="_blank" rel="noopener">Phenocam database</a>, which pulls from thousands of stationary cameras pointing at nature all around the world capturing 16-48 images a day. It’s mostly pictures of crops; this data is primarily used to analyze vegetation cycles. Here is an example interface to the neural net and a demonstration of it training itself over time and developing a unique taste for what it finds interesting and beautiful:</p>
+    </div>
+    <div data-widget="org" data-h="764" data-gap="7"></div>
+    <div class="blk">
+      <p>A possible future of this project is to build several solar powered long-lifetime vision/compute units that I can place in a nice spot and they will stay there for 30+ years. They will watch and analyze the world for beauty, selectively looking at what they find interesting, training their unique data compression models. They will be disconnected from their radio frequency antennas so there can not be any output. I think beauty only exists when perceived, so maybe increasing the compute power dedicated to perceiving beauty will increase the amount of beauty in the world.</p>
+    </div>
+  </article>
+
+  <article id="film" data-route="film" data-title="Film">
+    <h2>film</h2>
+    <div class="blk">
+      <p>Hobby -&gt; low-paying-side-gig -&gt; hobby again.</p>
+      <p>Almost exclusively shot on a Canon sureshot telemax and the fujifilm 400 sold at Walmart.</p>
+    </div>
+    <h3 class="sec">horizontals</h3>
+    <div class="grid" data-cols="2" data-ratio="3/2">
+      <figure><a href="images/film/h1.jpg" data-gallery="film"><img src="images/film/h1-thumb.jpg" width="640" height="426" alt="Film photograph 1 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h2.jpg" data-gallery="film"><img src="images/film/h2-thumb.jpg" width="640" height="426" alt="Film photograph 2 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h3.jpg" data-gallery="film"><img src="images/film/h3-thumb.jpg" width="640" height="426" alt="Film photograph 3 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h4.jpg" data-gallery="film"><img src="images/film/h4-thumb.jpg" width="640" height="429" alt="Film photograph 4 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h5.jpg" data-gallery="film"><img src="images/film/h5-thumb.jpg" width="640" height="426" alt="Film photograph 5 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h6.jpg" data-gallery="film"><img src="images/film/h6-thumb.jpg" width="640" height="428" alt="Film photograph 6 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h7.jpg" data-gallery="film"><img src="images/film/h7-thumb.jpg" width="640" height="428" alt="Film photograph 7 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h8.jpg" data-gallery="film"><img src="images/film/h8-thumb.jpg" width="640" height="426" alt="Film photograph 8 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h9.jpg" data-gallery="film"><img src="images/film/h9-thumb.jpg" width="640" height="427" alt="Film photograph 9 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h10.jpg" data-gallery="film"><img src="images/film/h10-thumb.jpg" width="640" height="428" alt="Film photograph 10 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h11.jpg" data-gallery="film"><img src="images/film/h11-thumb.jpg" width="640" height="426" alt="Film photograph 11 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h12.jpg" data-gallery="film"><img src="images/film/h12-thumb.jpg" width="640" height="426" alt="Film photograph 12 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h13.jpg" data-gallery="film"><img src="images/film/h13-thumb.jpg" width="640" height="428" alt="Film photograph 13 of 14 (horizontal)" loading="lazy"></a></figure>
+      <figure><a href="images/film/h14.jpg" data-gallery="film"><img src="images/film/h14-thumb.jpg" width="640" height="426" alt="Film photograph 14 of 14 (horizontal)" loading="lazy"></a></figure>
+    </div>
+    <h3 class="sec">verticals</h3>
+    <div class="grid" data-cols="3" data-ratio="2/3">
+      <figure><a href="images/film/v1.jpg" data-gallery="film"><img src="images/film/v1-thumb.jpg" width="401" height="600" alt="Film photograph 1 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v2.jpg" data-gallery="film"><img src="images/film/v2-thumb.jpg" width="400" height="600" alt="Film photograph 2 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v3.jpg" data-gallery="film"><img src="images/film/v3-thumb.jpg" width="399" height="600" alt="Film photograph 3 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v4.jpg" data-gallery="film"><img src="images/film/v4-thumb.jpg" width="401" height="600" alt="Film photograph 4 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v5.jpg" data-gallery="film"><img src="images/film/v5-thumb.jpg" width="399" height="600" alt="Film photograph 5 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v6.jpg" data-gallery="film"><img src="images/film/v6-thumb.jpg" width="401" height="600" alt="Film photograph 6 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v7.jpg" data-gallery="film"><img src="images/film/v7-thumb.jpg" width="401" height="600" alt="Film photograph 7 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v8.jpg" data-gallery="film"><img src="images/film/v8-thumb.jpg" width="401" height="600" alt="Film photograph 8 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v9.jpg" data-gallery="film"><img src="images/film/v9-thumb.jpg" width="401" height="600" alt="Film photograph 9 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v10.jpg" data-gallery="film"><img src="images/film/v10-thumb.jpg" width="399" height="600" alt="Film photograph 10 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v11.jpg" data-gallery="film"><img src="images/film/v11-thumb.jpg" width="401" height="600" alt="Film photograph 11 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v12.jpg" data-gallery="film"><img src="images/film/v12-thumb.jpg" width="401" height="600" alt="Film photograph 12 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v13.jpg" data-gallery="film"><img src="images/film/v13-thumb.jpg" width="401" height="600" alt="Film photograph 13 of 14 (vertical)" loading="lazy"></a></figure>
+      <figure><a href="images/film/v14.jpg" data-gallery="film"><img src="images/film/v14-thumb.jpg" width="401" height="600" alt="Film photograph 14 of 14 (vertical)" loading="lazy"></a></figure>
+    </div>
+  </article>
+
+  <article id="sewing-projects" data-route="sewing" data-title="Sewing projects">
+    <h2>sewing projects</h2>
+    <div class="blk">
+      <p>It seems there is always a need for one more bag.</p>
+      <p>I learned to sew in high school for a project and have used the skill to create many custom bags to fit my needs. Here are a few highlights:</p>
+    </div>
+    <h3 class="sec">Bike frame bag</h3>
+    <div class="grid" data-cols="2" data-ratio="4/3">
+      <figure><a href="images/sewing/frame-bag-1.jpg" data-gallery="sewing"><img src="images/sewing/frame-bag-1-thumb.jpg" width="1200" height="1010" alt="Orange bike frame bag laid flat on a bed, side panel" loading="lazy"></a></figure>
+      <figure><a href="images/sewing/frame-bag-2.jpg" data-gallery="sewing"><img src="images/sewing/frame-bag-2-thumb.jpg" width="1200" height="938" alt="Orange bike frame bag laid flat, showing its two zippered pockets" loading="lazy"></a></figure>
+    </div>
+    <figure><a href="images/sewing/frame-bag-3.jpg" data-gallery="sewing"><img src="images/sewing/frame-bag-3-thumb.jpg" width="1200" height="693" alt="The frame bag mounted in the frame of a white gravel bike" loading="lazy"></a></figure>
+    <div class="blk">
+      <p>Super handy and aero and fits a ton of gear, initially made for bikepacking but I actually use it for every ride</p>
+    </div>
+    <h3 class="sec">Green backpack</h3>
+    <div class="grid" data-cols="2" data-ratio="1/1">
+      <figure><a href="images/sewing/green-backpack-1.jpg" data-gallery="sewing"><img src="images/sewing/green-backpack-1-thumb.jpg" width="1188" height="1200" alt="Green and gray backpack with yellow accents, three-quarter view" loading="lazy"></a></figure>
+      <figure><a href="images/sewing/green-backpack-2.jpg" data-gallery="sewing"><img src="images/sewing/green-backpack-2-thumb.jpg" width="1119" height="1200" alt="The green backpack&#x27;s cut pieces laid out flat on a wood floor" loading="lazy"></a></figure>
+    </div>
+    <div class="blk">
+      <p>Ol' faithful. I made this bag 8 years ago and still use it every week. The front pocket has a clip for my keys and is the perfect size for a book. The top pocket fits a small camera. The main pocket holds two full-sized baseball gloves or three beach towels.</p>
+    </div>
+    <h3 class="sec">Round kid&#x27;s bag</h3>
+    <div class="grid" data-cols="2" data-ratio="1/1">
+      <figure><a href="images/sewing/round-kids-bag-1.jpg" data-gallery="sewing"><img src="images/sewing/round-kids-bag-1-thumb.jpg" width="913" height="1200" alt="Round red crossbody bag with a quilted star and a gold zipper" loading="lazy"></a></figure>
+      <figure><a href="images/sewing/round-kids-bag-2.jpg" data-gallery="sewing"><img src="images/sewing/round-kids-bag-2-thumb.jpg" width="1200" height="1127" alt="The round red bag held in a hand, showing its zipper and a small slip pocket" loading="lazy"></a></figure>
+    </div>
+    <div class="blk">
+      <p>I made this for my niece's birthday</p>
+    </div>
+    <h3 class="sec">Baguette bag</h3>
+    <figure><a href="images/sewing/baguette-bag-1.jpg" data-gallery="sewing"><img src="images/sewing/baguette-bag-1-thumb.jpg" width="1200" height="449" alt="Long blue baguette bag with a yellow zipper and green strap" loading="lazy"></a></figure>
+    <div class="blk">
+      <p>Baguettes are the perfect outdoor snack. The bag has capacity for one standard sized baguette, a small jar of jam, and a butter knife.</p>
+    </div>
+    <h3 class="sec">Bike tool pouch</h3>
+    <div class="grid" data-cols="3" data-ratio="4/3">
+      <figure><a href="images/sewing/bike-tool-pouch-1.jpg" data-gallery="sewing"><img src="images/sewing/bike-tool-pouch-1-thumb.jpg" width="1200" height="900" alt="Black zippered tool pouch holding a bike pump" loading="lazy"></a></figure>
+      <figure><a href="images/sewing/bike-tool-pouch-2.jpg" data-gallery="sewing"><img src="images/sewing/bike-tool-pouch-2-thumb.jpg" width="1200" height="900" alt="The tool pouch opened to show its mesh-lined compartments" loading="lazy"></a></figure>
+      <figure><a href="images/sewing/bike-tool-pouch-3.jpg" data-gallery="sewing"><img src="images/sewing/bike-tool-pouch-3-thumb.jpg" width="1200" height="909" alt="The pouch mounted under the saddle of a white bike" loading="lazy"></a></figure>
+    </div>
+    <div class="blk">
+      <p>A little bag to carry my bike repair tools</p>
+    </div>
+    <h3 class="sec">Handlebar snack bag</h3>
+    <figure data-w="0.6"><a href="images/sewing/handlebar-bag-1.jpg" data-gallery="sewing"><img src="images/sewing/handlebar-bag-1-thumb.jpg" width="990" height="1200" alt="Red, blue and yellow color-blocked handlebar bag held in a hand in front of a sewing machine" loading="lazy"></a></figure>
+    <div class="blk">
+      <p>I use this for bikepacking trips and will throw my camera and some snacks in it. It's slightly too small for a water bottle :/</p>
+    </div>
+  </article>
+
+  <article id="this-website" data-route="website" data-title="This website">
+    <h2>this website</h2>
+    <div class="blk" data-w="0.7375" data-free>
+      <p>This website was designed by me as a project. The design was based around these physics-based blocks that interact with each other in predictable ways. This allows for smooth animations and interactions throughout. It is written in plain HTML, CSS, and JavaScript, which allows silky smooth integration of all of the interactive bits.</p>
+      <p>My technical motivations for the project:</p>
+      <ul>
+        <li>Website design</li>
+        <li>UX planning</li>
+        <li>Integration of interactive components</li>
+      </ul>
+    </div>
+    <div class="garden-room"></div>
+  </article>
+</main>
+
+
+  <div class="org-host fresh" data-page="vision">
+    <div class="org-title"><span class="tag">DEMO</span>The model chases compression progress</div>
+    <div class="org-pair2">
+      <div class="org-pane">
+        <div class="org-view">
+          <span class="cap">What it sees</span>
+          <canvas id="view" width="576" height="432" aria-label="The photo it is looking at"></canvas>
+          <div class="load" id="load">Loading the year…</div>
+          <span class="date" id="date" hidden></span>
+          <span class="ovnote" id="ovNote"></span>
+        </div></div>
+      <div class="org-pane">
+        <div class="org-view"><span class="cap">How it rebuilds it</span><canvas id="rview" width="576" height="432" aria-label="Its rebuild of the photo, from its 16 patterns"></canvas></div></div>
+    </div>
+    <div class="org-dash">
+      <div class="org-ctl">
+        <div class="org-row">
+          <button class="go" id="play" disabled>Start</button>
+          <button class="sm-btn" id="stepBtn" disabled title="Advance by one photo">Step</button>
+          <button class="sm-btn" id="restart" disabled>Start over</button>
+        </div>
+        <div class="org-row">
+          <div class="seg" role="group" aria-label="Speed">
+            <button data-speed="1" aria-pressed="true">Slow</button>
+            <button data-speed="40" aria-pressed="false">Fast</button>
+          </div>
+          <label class="sel">Overlay
+            <select id="ovSel" aria-label="Overlay on what it sees">
+              <option value="none">None</option>
+              <option value="surprise">Surprise map</option>
+              <option value="focus">Focus region</option>
+            </select>
+          </label>
+        </div>
+        <p class="org-say" id="say">Press Start to begin its year.</p>
+      </div>
+      <div class="org-stats">
+        <div><div class="k" style="color:var(--gold)">Interestingness</div><div class="v" id="vI">–</div><div class="s">progress on its past</div></div>
+        <div><div class="k" style="color:var(--grove)">Beauty</div><div class="v" id="vB">–</div><div class="s">how easy to describe</div></div>
+        <div class="sm"><div class="k">Look</div><div class="v" id="vLook">0</div><div class="s" id="vLookS">of 1,200</div></div>
+        <div class="sm"><div class="k">Description size</div><div class="v" id="vBits">–</div><div class="s" id="vBitsS">vs. raw</div></div>
+      </div>
+    </div>
+    <div class="org-prog" aria-hidden="true"><i id="progBar"></i></div>
+    <div class="org-fig"><canvas id="chart" aria-label="Chart of description size and interestingness over the year"></canvas></div>
+    <div class="org-legend"><span style="color:var(--grove)">Its description size</span><span class="dash">No vocabulary</span><span style="color:var(--gold)">Interestingness</span></div>
+    <div class="org-low">
+      <div><h4>Its vocabulary: 16 patterns, 8 × 8 px</h4><canvas id="tpl" width="252" height="60"></canvas></div>
+      <div><h4>Memories</h4><div class="mems" id="mems"><p class="empty">None yet.</p></div></div>
+    </div>
+    <p class="small" id="loadNote" role="status"></p>
+    <p class="small" id="credit">Photos: PhenoCam Network, site snodgrass1.</p>
+  </div>
+  <script src="organism/organism.js"></script>
+
+  <div class="gr-host" data-page="ghostrun">
+    <span class="handle tl"></span><span class="handle tr"></span><span class="handle bl"></span><span class="handle br"></span>
+    <div class="gr-map">
+      <img src="ghost-run/basemap.svg" alt="">
+      <canvas id="grCanvas"></canvas>
+      <div class="gr-overlay-top">Visualization of the exported Strava data from my daily run:</div>
+      <div class="gr-overlay">
+        <div class="gr-controls">
+          <button id="grPlayBtn" class="gr-playbtn" title="Play / pause"></button>
+          <input id="grSlider" class="gr-slider" type="range" min="0" max="1000" value="0">
+          <span id="grTime" class="gr-time">0:00 / 0:00</span>
+        </div>
+        <div class="gr-legend">
+          <span><span class="dot" style="background:#f1c40f"></span>PR</span>
+          <span><span class="dot" style="background:#3f8f5a"></span>Median</span>
+          <span><span class="dot" style="background:#111;opacity:.35"></span>Pack</span>
+        </div>
+        <div class="gr-attrib">Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &middot; 178 runs of my normal loop, Aug 2024&ndash;Aug 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tt-host" data-page="haptic">
+      <div class="tt-label">Interactive demo</div>
+      <div class="tt-stage">
+        <!-- Speaker (left) -->
+        <section class="tt-panel tt-speaker">
+          <div class="spk-graphic">
+            <div class="spk-cone small"></div>
+            <div class="spk-cone"></div>
+          </div>
+          <div class="spk-meter"><div id="spkMeter"></div></div>
+        </section>
+
+        <!-- Device (center) -->
+        <section class="tt-panel tt-ctrl">
+          <div class="tt-device">
+            <canvas id="ttPlatter"></canvas>
+            <canvas id="ttOled" width="120" height="56"></canvas>
+            <div class="tt-knob" id="ttKnob" title="Volume — drag to turn"></div>
+            <div class="tt-buttons">
+              <button id="ttMute" title="Mute (display only)"></button>
+              <button id="ttPrev" title="Skip back"></button>
+              <button id="ttPlay" title="Play / Pause"></button>
+              <button id="ttNext" title="Skip forward"></button>
+              <button id="ttBt" title="Bluetooth"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Phone (right) -->
+        <section class="tt-panel tt-phone">
+          <div class="phone-frame">
+            <div class="phone-island"></div>
+            <div class="phone-screen">
+              <div class="phone-statusbar">
+                <span>9:41</span>
+                <span class="sb-right"><i class="sb-sig"></i><i class="sb-bat"></i></span>
+              </div>
+              <div class="ph-notif">
+                <div class="ph-notif-app">AG</div>
+                <div class="ph-notif-text">
+                  <strong>Meetings</strong>
+                  <span>Meeting started</span>
+                </div>
+                <button id="phMeeting" class="ph-join">Join</button>
+              </div>
+              <div class="phone-music">
+                <div class="np-art" id="npArt"></div>
+                <div class="np-title" id="npTitle">—</div>
+                <div class="np-artist" id="npArtist">—</div>
+                <div class="ph-transport">
+                  <button id="phPrev" title="Back"></button>
+                  <button id="phPlay" title="Play / Pause"></button>
+                  <button id="phNext" title="Forward"></button>
+                </div>
+                <div class="ph-vol">
+                  <span class="ph-vol-icon ph-vol-min"></span>
+                  <input type="range" id="phVol" min="0" max="127" value="64">
+                  <span class="ph-vol-icon ph-vol-max"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+  </div>
+
+  <script>
+  // narrow screens get the single-column layout (set in <head>); the canvas of draggable blocks is not built
+  const MOBILE = document.documentElement.classList.contains('mobile');
+
+  // ---------- block engine (shared primitive) ----------
+  const HANDLE = 7;
+  const MIN    = 40;
+  const GAP    = HANDLE;   // neighbours rest a handle apart, so corner squares overlap exactly
+  const SNAP   = 7;        // snap threshold (px) — gentle
+  const RANGE  = 100;      // only snap to blocks whose nearest edge is within this many px
+  const CORNERS = ['tl', 'tr', 'bl', 'br'];
+  let topZ = 1;
+
+  const near = (v, c) => Math.abs(v - c) < SNAP;
+  const snap = (v, cands) => { for (const c of cands) if (near(v, c)) return c; return v; };
+  const overlap = (a, b) =>
+    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  // is block b close enough to a rect (x,y,w,h) to be a snap target?
+  const nearRect = (x, y, w, h, b) => {
+    const dx = Math.max(0, b.x - (x + w), x - (b.x + b.w));
+    const dy = Math.max(0, b.y - (y + h), y - (b.y + b.h));
+    return Math.hypot(dx, dy) < RANGE;
+  };
+
+  function handleRect(b, corner) {
+    const left = corner.includes('l'), top = corner.includes('t');
+    return {
+      x: left ? b.x - HANDLE : b.x + b.w,
+      y: top  ? b.y - HANDLE : b.y + b.h,
+      w: HANDLE, h: HANDLE
+    };
+  }
+
+  // follow one press of the pointer: `move` runs only while the button is really down. A release the page never hears
+  // about (a right-click menu, a switch to another window) ends it too. `end(true)` means a normal release.
+  function track(el, e, move, end) {
+    const evs = ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'];
+    const on = ev => {
+      if (ev.type !== 'blur' && ev.pointerId !== e.pointerId) return;
+      if (ev.type === 'pointermove' && ev.buttons & 1) return move(ev);
+      evs.forEach(t => el.removeEventListener(t, on)); window.removeEventListener('blur', on);
+      end(ev.type === 'pointerup');
+    };
+    evs.forEach(t => el.addEventListener(t, on)); window.addEventListener('blur', on);
+    el.setPointerCapture(e.pointerId);
+  }
+
+  class Block {
+    static all = [];
+
+    constructor(x, y, w, h, opts = {}) {
+      Object.assign(this, { x, y, w, h });
+      if (MOBILE && !opts.mobile) {                    // single-column layout: keep a detached stand-in (no DOM, no images)
+        this.el = this.content = document.createElement('div');
+        this.page = opts.page || null; this.floating = !!opts.floating; this.nav = false; this.onClick = null;
+        Block.all.push(this);
+        return;
+      }
+      this.nav = !!(opts.cls && opts.cls.split(' ').includes('nav'));
+      this.onClick = opts.onClick || null;
+      this.locked = !!opts.locked;                     // locked = not draggable/resizable
+      this.page = opts.page || null;                   // null = shown on every page
+      this.floating = !!opts.floating;                 // floating = ignored by others' collision/snap (sits in its own plane above content)
+      this.plain = !!opts.plain;                        // plain = ordinary body text/images — no drag affordance at all
+      this.wraps = !!opts.wraps;                        // wraps = page text that can be moved and resized; it grows taller to keep its text in
+      this.place = opts.place || null;                  // (layout, block) => {x} — re-applied by relayout() whenever the window resizes
+      this.el = document.createElement('div');
+      this.el.className = 'block' + (opts.cls ? ' ' + opts.cls : '') + (this.plain ? ' plain' : '') + (this.locked ? ' locked' : '');
+      this.content = document.createElement('div');
+      this.content.className = 'content' + (opts.bare ? ' bare' : '');
+      this.content.innerHTML = opts.html || '';
+      this.el.appendChild(this.content);
+      for (const c of CORNERS) {                        // corner squares render on every block, purely as a visual marker —
+        const hd = document.createElement('span');      // locked/plain blocks still ignore them functionally (see onDown)
+        hd.className = 'handle ' + c;
+        hd.dataset.corner = c;
+        this.el.appendChild(hd);
+      }
+      this.el.addEventListener('pointerdown', e => this.onDown(e));
+      document.body.appendChild(this.el);
+      this.draw();
+      Block.all.push(this);
+    }
+
+    draw() {
+      const s = this.el.style;
+      s.left = this.x + 'px'; s.top = this.y + 'px';
+      s.width = this.w + 'px'; s.height = this.h + 'px';
+      if (activeNav === this) placeBar(this, false);   // bar tracks the active item while it moves
+    }
+
+    overflowing() {
+      const c = this.content;
+      return c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1;
+    }
+
+    others() {
+      // a hidden block (a different page's content) never obstructs
+      return Block.all.filter(b => b !== this && !b.floating && b.el.isConnected && b.el.style.display !== 'none');
+    }
+    hitsAny() { return this.others().some(b => this.hits(b)); }
+    hits(o) {
+      if (o.angle) return o.hits(this);                // a turned block (the pitcher) knows its own outline
+      if (overlap(this, o)) return true;
+      for (const c of CORNERS) {
+        if (overlap(this, handleRect(o, c))) return true;
+        if (overlap(o, handleRect(this, c))) return true;
+      }
+      return false;
+    }
+
+    onDown(e) {
+      if (e.button) return;                                       // left button or touch only
+      if (e.target.closest('a, button, video, [data-viewer]')) return;   // links/buttons/video controls inside a block keep their own clicks
+      e.preventDefault();
+      this.el.style.zIndex = ++topZ;
+      const corner = e.target.dataset.corner || null;
+      const s = { px: e.clientX, py: e.clientY, x: this.x, y: this.y, w: this.w, h: this.h };
+      if (!this.locked) this.el.classList.add('dragging');   // never show the grabbing cursor for click-only blocks
+      let moved = false;
+      const move = ev => {
+        if (this.locked) return;                        // menu boxes: click only — never treat jitter as a drag
+        const dx = ev.clientX - s.px, dy = ev.clientY - s.py;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+        corner ? this.resize(s, corner, dx, dy) : this.move(s.x + dx, s.y + dy);
+      };
+      track(this.el, e, move, released => {
+        if (!this.locked) this.el.classList.remove('dragging');
+        if (released && !moved) {                                   // a click (not a drag)
+          if (this.onClick) this.onClick();              // showPage() moves the bar on an actual page change;
+        }                                                 // a menu toggle (e.g. opening a sub-menu) doesn't
+      });
+    }
+
+    move(nx, ny) {
+      for (const b of this.others()) {
+        if (this.angle || b.angle || !nearRect(nx, ny, this.w, this.h, b)) continue;   // only snap to nearby blocks
+        nx = snap(nx, [b.x, b.x + b.w - this.w, b.x + b.w + GAP, b.x - this.w - GAP]);
+        ny = snap(ny, [b.y, b.y + b.h - this.h, b.y + b.h + GAP, b.y - this.h - GAP]);
+      }
+      const ox = this.x; this.x = nx; if (this.hitsAny()) this.x = ox;
+      const oy = this.y; this.y = ny; if (this.hitsAny()) this.y = oy;
+      this.moved = true;
+      this.draw();
+    }
+
+    resize(s, corner, dx, dy) {
+      const left = corner.includes('l'), top = corner.includes('t');
+      let L = s.x, R = s.x + s.w, T = s.y, B = s.y + s.h;
+      if (left) L = s.x + dx; else R = s.x + s.w + dx;
+      if (top)  T = s.y + dy; else B = s.y + s.h + dy;
+      const cx = L, cy = T, cw = R - L, ch = B - T;           // candidate rect for proximity
+      for (const b of this.others()) {
+        if (b.angle || !nearRect(cx, cy, cw, ch, b)) continue;           // only snap to nearby blocks
+        if (left) L = snap(L, [b.x, b.x + b.w + GAP]); else R = snap(R, [b.x + b.w, b.x - GAP]);
+        if (top)  T = snap(T, [b.y, b.y + b.h + GAP]); else B = snap(B, [b.y + b.h, b.y - GAP]);
+      }
+      if (R - L < MIN) { if (left) L = R - MIN; else R = L + MIN; }
+      if (B - T < MIN) { if (top)  T = B - MIN; else B = T + MIN; }
+      if (this.wraps) return this.rewrap(s, top, L, R, T, B);
+      // each axis is validated (collision, then content-fit) and reverted independently,
+      // so hitting a hard limit on one axis doesn't also block further input on the other
+      const ox = this.x, ow = this.w, oy = this.y, oh = this.h;
+      this.x = L; this.w = R - L;
+      if (this.hitsAny()) { this.x = ox; this.w = ow; }
+      else { this.draw(); if (this.overflowing()) { this.x = ox; this.w = ow; } }
+      this.y = T; this.h = B - T;
+      if (this.hitsAny()) { this.y = oy; this.h = oh; }
+      else { this.draw(); if (this.overflowing()) { this.y = oy; this.h = oh; } }
+      this.draw();
+    }
+
+    // how tall the text is at this width (Infinity: a word no longer fits)
+    textHeight(w) {
+      const e = this.el.style, c = this.content;
+      e.width = w + 'px'; e.height = 'auto'; c.style.position = 'static';
+      const h = c.scrollWidth > c.clientWidth + 1 ? Infinity : Math.ceil(c.offsetHeight);
+      c.style.position = ''; this.draw();
+      return h;
+    }
+    // resize for page text: the text re-wraps to the new width, and the box is always at least as tall as it
+    rewrap(s, top, L, R, T, B) {
+      const fit = (x, w, t, b) => {
+        const need = this.textHeight(w);
+        if (b - t < need) { if (top) t = Math.min(t, Math.max(s.y, b - need)); b = Math.max(b, t + need); }
+        return { x, w, y: t, h: b - t };
+      };
+      // the whole step if there is room, otherwise just the sideways or just the up/down part of it
+      const { x, y, w, h } = this;
+      for (const r of [[L, R - L, T, B], [L, R - L, y, y + h], [x, w, T, B]]) {
+        Object.assign(this, fit(...r));
+        if (isFinite(this.h) && !this.hitsAny()) { this.moved = true; break; }
+        Object.assign(this, { x, y, w, h });
+      }
+      this.draw();
+    }
+  }
+
+  // ---------- the red active-menu bar (slides between items) ----------
+  let activeNav = null;
+  const bar = document.createElement('div');
+  bar.id = 'navbar';
+  document.body.appendChild(bar);
+
+  // the bar lives in the left gutter (visible) and hides by sliding right, under
+  // the white box (which is stacked above it).
+  const barShown  = b => (b.x - HANDLE);   // left edge sitting in the gutter
+  const barHidden = b => b.x;              // slid right, tucked under the white
+
+  function placeBar(b, animate) {
+    bar.style.width = HANDLE + 'px';
+    if (!animate) {
+      bar.style.transition = 'none';
+      bar.style.left = barShown(b) + 'px';
+      bar.style.top = b.y + 'px';
+      bar.style.height = b.h + 'px';
+      return;
+    }
+    const old = activeNav;
+    clearTimeout(bar._t);
+    // 1) slide right, hiding under the old box
+    bar.style.transition = 'left 0.16s ease';
+    bar.style.left = barHidden(old) + 'px';
+    bar._t = setTimeout(() => {
+      // 2) while hidden, jump to the new item
+      bar.style.transition = 'none';
+      bar.style.top = b.y + 'px';
+      bar.style.height = b.h + 'px';
+      bar.style.left = barHidden(b) + 'px';
+      void bar.offsetWidth;                       // commit the instant move
+      // 3) slide left, emerging from under the new box
+      bar.style.transition = 'left 0.18s ease';
+      bar.style.left = barShown(b) + 'px';
+    }, 170);
+  }
+  function activateNav(b) {
+    if (b === activeNav) return;
+    placeBar(b, true);
+    activeNav = b;
+  }
+
+  // ---------- page routing: the sidebar + title stay, the middle swaps ----------
+  // Every page has its own address (#tesla, #turntable, ...). Navigating pushes a history entry, so
+  // back/forward work and a pasted link opens straight onto its page.
+  const SLUG = { home: 'home', tesla: 'tesla', fsae: 'fsae', resume: 'resume', haptic: 'turntable',
+    ghostrun: 'ghost-run', thermal: 'thermal-camera', bike: 'bike-chain-cleaner', vision: 'beauty-as-data-compression', film: 'film', sewing: 'sewing-projects',
+    website: 'this-website' };
+  const PAGE_OF = { ...Object.fromEntries(Object.keys(SLUG).map(p => [p, p])),
+                    ...Object.fromEntries(Object.entries(SLUG).map(([p, s]) => [s, p])) };   // slug or page id -> page id
+  const pageFromHash = () => PAGE_OF[decodeURIComponent(location.hash.slice(1))] || 'home';
+  const PAGE_TITLE = {};
+  document.querySelectorAll('#content article').forEach(a => { PAGE_TITLE[a.dataset.route] = a.dataset.title; });
+  history.scrollRestoration = 'manual';
+
+  let currentPage = 'home';
+  const pageNav = {};                        // page -> the nav block the red bar rides
+  function hapticActive() { return currentPage === 'haptic'; }
+  function showPage(page, opts = {}) {
+    currentPage = page;
+    if (opts.history !== false && pageFromHash() !== page)     // a navigation, not the browser's own back/forward
+      history.pushState(null, '', page === 'home' ? location.pathname + location.search : '#' + SLUG[page]);
+    document.title = page === 'home' ? 'Alex Gold — Design engineer' : `Alex Gold — ${PAGE_TITLE[page]}`;
+    if (!MOBILE) for (const b of Block.all) {
+      const vis = !b.page || b.page === page || (b.page === '_side' && page !== 'home');
+      b.el.style.display = vis ? '' : 'none';
+    }
+    document.querySelectorAll('[data-page]').forEach(el => { el.style.display = el.dataset.page === page ? '' : 'none'; });
+    if (typeof Viewer !== 'undefined') Viewer.close();
+    if (MOBILE) mobileShow(page);
+    else {
+      if (typeof closeSub === 'function') closeSub();
+      const target = pageNav[page] || cwo;
+      if (opts.instant) { activeNav = target; placeBar(target, false); } else activateNav(target);
+    }
+    window.scrollTo(0, 0);
+    if (!MOBILE) fitPageHeight();
+    if (page === 'haptic') { if (typeof initTurntable === 'function') initTurntable(); }
+    else if (typeof stopTurntable === 'function') stopTurntable();
+    if (page === 'ghostrun') { if (typeof initGhostRun === 'function') initGhostRun(); }
+    else if (typeof stopGhostRun === 'function') stopGhostRun();
+    if (page === 'vision') { if (window.initOrganism) window.initOrganism(); }
+    else if (window.orgPause) window.orgPause();
+    if (window.gardenShow) window.gardenShow(page === 'website');
+  }
+  function route() {                          // the address changed (back/forward, typed or pasted link)
+    const p = pageFromHash();
+    if (p !== currentPage) showPage(p, { history: false });
+  }
+
+  // the page is as tall as its content (plus room below)
+  function fitPageHeight() {
+    let bottom = 0;
+    for (const b of Block.all) if (b.el.style.display !== 'none' && !b.floating) bottom = Math.max(bottom, b.y + b.h);
+    document.querySelectorAll('[data-page]').forEach(el => {
+      if (el.style.display !== 'none') bottom = Math.max(bottom, el.offsetTop + el.offsetHeight);
+    });
+    document.body.style.minHeight = (bottom + 120) + 'px';
+  }
+
+  // ---------- the site, as blocks (positions mirror the mockup) ----------
+
+  // ---- fluid layout (desktop widths) ----
+  // The sidebar stays EDGE px from the left; the header (title/portrait/bio, or the small title on
+  // other pages) stays EDGE px from the right; the fixed-width content column is centered on the
+  // PAGE. As the window narrows the column's left edge closes in on the sidebar and stops at a
+  // minimum gap. Below FLOOR_W the layout stops
+  // shrinking and the page scrolls horizontally instead.
+  const SIDEBAR_X = 20, SIDEBAR_W = 140;
+  const SIDEBAR_RIGHT = SIDEBAR_X + SIDEBAR_W;
+  const EDGE = 20, FLOOR_W = 1024;
+  const CONTENT_W = 800, WIDGET_W = 800;             // content column / the wider haptic widget
+  const CONTENT_MIN_GAP = 40, WIDGET_MIN_GAP = 20;   // least space kept between the sidebar and each
+
+  const layoutFor = () => {
+    const W = Math.max(document.documentElement.clientWidth, FLOOR_W);
+    const centered = (w, gap) => Math.max(Math.round((W - w) / 2), SIDEBAR_RIGHT + gap);
+    return { right: W - EDGE, contentX: centered(CONTENT_W, CONTENT_MIN_GAP), widgetX: centered(WIDGET_W, WIDGET_MIN_GAP) };
+  };
+  let LAYOUT = layoutFor();
+
+  // a block in the centered content column, `dx` px from the column's left edge
+  const colBlock = (dx, y, w, h, opts) =>
+    new Block(LAYOUT.contentX + dx, y, w, h, { ...opts, place: L => ({ x: L.contentX + dx }) });
+  const pinRight = (L, b) => ({ x: L.right - b.w });
+
+  // a figure block: image inset in a white block with a caption; height follows the image ratio
+  const FIG_PAD = 12, FIG_GAP = 10, FIG_LINE = 19;
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const figBlock = (dx, y, w, { page, src, alt, ratio, caption, lines = 1, viewer, full, video }) => {
+    const imgH = Math.round((w - 2 * FIG_PAD) / ratio);
+    const capH = caption ? FIG_GAP + lines * FIG_LINE : 0;
+    const img = video ? `<video src="${src}" controls playsinline preload="metadata" aria-label="${esc(alt)}" style="height:${imgH}px"></video>`
+                      : `<img src="${src}" alt="${esc(alt)}" style="height:${imgH}px">`;
+    // viewer: a group name — clicking opens the photo large, with prev/next through the group
+    const media = viewer
+      ? `<button class="thumb" data-viewer="${esc(viewer)}" data-full="${esc(full || src)}" data-caption="${esc(caption || '')}" aria-label="View larger: ${esc(alt)}">${img}</button>`
+      : img;
+    return colBlock(dx, y, w, FIG_PAD * 2 + imgH + capH, {
+      page, cls: 'figure', locked: true, plain: true,
+      html: media + (caption ? `<div class="figcap">${caption}</div>` : '') });
+  };
+
+  // a text block in the column; its height is measured from its own text
+  const HALF = (CONTENT_W - GAP) / 2;
+  // `free` text can be moved and resized; once it has been, window resizes leave it where it was put
+  function textBlock(page, y, html, w = CONTENT_W, free = false) {
+    const b = colBlock(0, y, w, 40, { page, html, ...(free ? { wraps: true, cls: 'free' } : { locked: true, plain: true }) });
+    if (MOBILE) return b;
+    b.h = b.textHeight(w); b.draw();
+    if (free) { const home = b.place; b.place = L => b.moved ? {} : home(L); }
+    return b;
+  }
+  // ---- sidebar (constant across pages; locked = click-only) ----
+  new Block(SIDEBAR_X,  40, SIDEBAR_W, 24, { cls: 'redcap', locked: true });                  // red cap on top
+  const home      = new Block(SIDEBAR_X,  71, SIDEBAR_W, 42, { cls: 'nav', locked: true, html: 'home',                  onClick: () => showPage('home') });
+  const teslaNav  = new Block(SIDEBAR_X, 120, SIDEBAR_W, 42, { cls: 'nav', locked: true, html: 'tesla',                 onClick: () => showPage('tesla') });
+  const hapticNav = new Block(SIDEBAR_X, 169, SIDEBAR_W, 63, { cls: 'nav', locked: true, html: 'haptic audio<br>controller', onClick: () => showPage('haptic') });
+  const fsaeNav   = new Block(SIDEBAR_X, 239, SIDEBAR_W, 63, { cls: 'nav', locked: true, html: 'fsae<br>formula e',      onClick: () => showPage('fsae') });
+  const cwo       = new Block(SIDEBAR_X, 309, SIDEBAR_W, 63, { cls: 'nav', locked: true, html: 'past<br>projects' });
+  const creativeNav = new Block(SIDEBAR_X, 379, SIDEBAR_W, 63, { cls: 'nav', locked: true, html: 'creative<br>work' });
+  const resumeNav = new Block(SIDEBAR_X, 449, SIDEBAR_W, 63, { cls: 'nav', locked: true, html: 'resume/<br>contact me', onClick: () => showPage('resume') });
+
+  // sub-menu cards under "past projects" — each opens a project page
+  // floating: true — this popout sits in its own plane above the (now closer) body
+  // content and never collides with or snaps to it
+  const SUB_X = SIDEBAR_X + SIDEBAR_W + GAP;
+  const cards = [
+    new Block(SUB_X, 309, 142, 63, { cls: 'sub', locked: true, floating: true, html: 'bike chain<br>cleaner',       onClick: () => showPage('bike') }),
+    new Block(SUB_X, 379, 142, 63, { cls: 'sub', locked: true, floating: true, html: 'Strava ghost<br>runners',     onClick: () => showPage('ghostrun') })
+  ];
+
+  // sub-menu cards under "creative work"
+  const creativeCards = [
+    new Block(SUB_X, 379, 142, 63, { cls: 'sub', locked: true, floating: true, html: 'beauty as data<br>compression', onClick: () => showPage('vision') }),
+    new Block(SUB_X, 449, 142, 44, { cls: 'sub', locked: true, floating: true, html: 'film',                        onClick: () => showPage('film') }),
+    new Block(SUB_X, 500, 142, 44, { cls: 'sub', locked: true, floating: true, html: 'sewing projects',             onClick: () => showPage('sewing') }),
+    new Block(SUB_X, 551, 142, 44, { cls: 'sub', locked: true, floating: true, html: 'this website',                onClick: () => showPage('website') })
+  ];
+
+  // "alex gold" — big on home (left of the picture); small top-right on every other page.
+  // The three header blocks (title, bio, portrait) are independent: each drags, resizes, snaps and
+  // collides on its own. Only when the window resizes are they re-pinned as a cluster whose right
+  // edge (the portrait's) sits EDGE px from the window's right.
+  const title = new Block(486, 40, 335, 104, { cls: 'title', page: 'home', html: '<h1>alex gold</h1>',
+    place: (L, b) => ({ x: L.right - (b.w + GAP + portrait.w) }) });
+  new Block(828, 40, 176, 56, { cls: 'title title-side', page: '_side', html: '<h1>alex gold</h1>', place: pinRight });
+
+  // ---------- pages, laid out from the static <main id="content"> ----------
+  // The site's text, images and links live once, as plain HTML in <main id="content"> — what search
+  // engines, link previews and other non-JavaScript readers see. Everything below only arranges that
+  // content into blocks:  h2 -> page title block;  .blk -> text block (data-w: share of the column, data-free: movable);  figure -> figure;
+  // .grid[data-cols] -> figures in columns;  .pair -> widget + figure side by side;  [data-widget] -> room for a live widget.
+  const SRC = document.getElementById('content');
+
+  // ---- home: bio (right edge flush with the title's) + portrait (pinned to the right edge) ----
+  const portraitSrc = SRC.querySelector('#portrait');
+  new Block(586, 151, 235, 120, { page: 'home',
+    place: (L, b) => ({ x: title.x + title.w - b.w }),
+    html: SRC.querySelector('#bio').innerHTML });
+  const portrait = new Block(828, 40, 176, 274, { page: 'home', cls: 'portrait', bare: true,
+    place: pinRight,
+    html: `<img src="${portraitSrc.getAttribute('src')}" alt="${esc(portraitSrc.alt)}">` });
+
+  const ratioOf = str => { const [a, b] = str.split('/').map(Number); return b ? a / b : a; };
+  const figSpec = (fig, ratio) => {
+    const vid = fig.querySelector('video'), img = fig.querySelector('img') || vid, a = fig.querySelector('a[href]'), cap = fig.querySelector('figcaption');
+    return { video: !!vid, src: img.getAttribute('src'), alt: img.getAttribute('alt') || img.getAttribute('aria-label') || '',
+      ratio: ratio || img.getAttribute('width') / img.getAttribute('height'),
+      caption: cap ? cap.innerHTML : '', viewer: a && a.dataset.gallery, full: a && a.getAttribute('href') };
+  };
+  // a page title block, sized to its text
+  function titleBlock(page, html, y) {
+    const b = colBlock(0, y, 900, 52, { cls: 'title title-page', page, html: `<h1>${html}</h1>` });
+    if (MOBILE) return;
+    const h1 = b.content.firstChild;
+    h1.style.whiteSpace = 'nowrap';
+    b.w = Math.round(h1.getBoundingClientRect().width) + 28 + 4;
+    h1.style.whiteSpace = ''; b.draw();
+  }
+  // the formal resume: a preview card whose View/Download links come from the .blk's data attributes
+  function docCard(el) {
+    const pages = el.dataset.pages.split(','), pdf = el.dataset.pdf;
+    const attrs = `data-viewer="resume" data-doc="${pages.join(',')}" data-title="${esc(el.dataset.title)}" data-download="${pdf}"`;
+    return `<div class="doc-card">` +
+      `<button class="thumb" ${attrs} aria-label="View the resume"><img src="${pages[0]}" alt="First page of Alex Gold's resume" style="height:259px"></button>` +
+      `<div class="doc-meta"><span class="phead">Resume</span>${pages.length} pages · PDF` +
+        `<div class="doc-actions"><button class="link" ${attrs}>View</button><a href="${pdf}" download="Alex_Gold_Resume.pdf">Download</a></div></div></div>`;
+  }
+  const WIDGET_HOST = { tt: '.tt-host', gr: '.gr-host', org: '.org-host' };
+  const SECTION_GAP = 48;                       // blank gray space above each section title
+
+  for (const art of SRC.querySelectorAll('article')) {
+    const page = art.dataset.route;
+    let y = page === 'home' ? portrait.y + portrait.h : 171;   // home: the about block starts level with the photo's bottom edge
+    for (const el of art.children) {
+      if (el.matches('h2')) { titleBlock(page, el.innerHTML, y); y += 52 + GAP; }
+      else if (el.matches('h3.sec')) { y += SECTION_GAP; titleBlock(page, el.innerHTML, y); y += 52 + GAP; }   // a new section: room above, a title only as wide as its text
+      else if (el.matches('.blk')) y += textBlock(page, y, el.dataset.kind === 'doc' ? docCard(el) : el.innerHTML, el.dataset.w ? Math.round(CONTENT_W * ratioOf(el.dataset.w)) : CONTENT_W, 'free' in el.dataset).h + GAP;
+      else if (el.matches('figure')) {
+        const w = el.dataset.w ? Math.round(CONTENT_W * ratioOf(el.dataset.w)) : CONTENT_W;
+        y += figBlock(Math.round((CONTENT_W - w) / 2), y, w, { page, ...figSpec(el) }).h + GAP;
+      } else if (el.matches('.grid[data-fit="height"]')) {
+        // one row with nothing cropped: each width follows its image's shape, so the heights match
+        const specs = [...el.children].map(f => figSpec(f));
+        const imgH = Math.round((CONTENT_W - GAP * (specs.length - 1) - 2 * FIG_PAD * specs.length) / specs.reduce((t, f) => t + f.ratio, 0));
+        let x = 0;
+        const row = specs.map((f, i) => {
+          const w = i === specs.length - 1 ? CONTENT_W - x : Math.round(imgH * f.ratio) + 2 * FIG_PAD;   // the last one ends flush with the column
+          const b = figBlock(x, y, w, { page, ...f, ratio: (w - 2 * FIG_PAD) / imgH });
+          x += w + GAP; return b;
+        });
+        y += Math.max(...row.map(b => b.h)) + GAP;
+      } else if (el.matches('.grid')) {
+        const cols = +el.dataset.cols, w = (CONTENT_W - GAP * (cols - 1)) / cols;
+        const ratio = el.dataset.ratio && ratioOf(el.dataset.ratio), figs = [...el.children];
+        for (let r = 0; r < figs.length; r += cols) {
+          const row = figs.slice(r, r + cols).map((f, i) => figBlock(i * (w + GAP), y, w, { page, ...figSpec(f, ratio) }));
+          y += Math.max(...row.map(b => b.h)) + GAP;
+        }
+      } else if (el.matches('.pair')) {              // a square live widget with a figure beside it, each its own height
+        const [live, fig] = el.children, w = Math.round(CONTENT_W * ratioOf(live.dataset.w)), host = document.querySelector(WIDGET_HOST[live.dataset.widget]);
+        if (!MOBILE) { host.style.top = y + 'px'; host.style.width = w + 'px'; }
+        y += Math.max(w, figBlock(w + GAP, y, CONTENT_W - w - GAP, { page, ...figSpec(fig) }).h) + GAP;
+      } else if (el.matches('[data-widget]')) {
+        const top = y - GAP + +el.dataset.gap;       // the live widget (turntable, ghost map) sits here
+        if (!MOBILE) document.querySelector(WIDGET_HOST[el.dataset.widget]).style.top = top + 'px';
+        y = top + +el.dataset.h + GAP;
+      }
+    }
+  }
+
+  // re-apply every block's `place` (and the two DOM widgets) for the current window width
+  const ttHost = document.querySelector('.tt-host'), grHost = document.querySelector('.gr-host'), orgHost = document.querySelector('.org-host');
+  function relayout() {
+    LAYOUT = layoutFor();
+    for (const b of Block.all) if (b.place) { Object.assign(b, b.place(LAYOUT, b)); b.draw(); }
+    if (MOBILE) return;
+    ttHost.style.left = LAYOUT.widgetX + 'px';
+    grHost.style.left = LAYOUT.contentX + 'px';
+    orgHost.style.left = LAYOUT.contentX + 'px';
+  }
+  if (!MOBILE) document.body.style.minWidth = FLOOR_W + 'px';   // below the floor the page scrolls sideways
+  window.addEventListener('resize', relayout);
+  relayout();
+
+
+  // ---------- viewer: opens a document or photo large, over the page ----------
+  // Anything with data-viewer="group" opens it: a `data-doc` list of page images opens a scrolling
+  // document; otherwise the element's `data-full` (or its <img>) joins a gallery with the other
+  // elements of the same group, with prev/next, keys (Esc, arrows) and swipe.
+  const Viewer = (() => {
+    const root = document.createElement('div');
+    root.id = 'viewer';
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Viewer');
+    root.innerHTML =
+      '<div class="vw-bar"><span class="vw-title"></span><span class="vw-count"></span><span class="vw-spacer"></span>' +
+      '<a class="vw-btn vw-dl" hidden>Download</a><button class="vw-btn vw-close" type="button">Close</button></div>' +
+      '<button class="vw-btn vw-nav vw-prev" type="button" aria-label="Previous">&larr;</button>' +
+      '<button class="vw-btn vw-nav vw-next" type="button" aria-label="Next">&rarr;</button>' +
+      '<div class="vw-stage"><figure class="vw-frame"><img class="vw-img" alt=""><figcaption class="vw-cap"></figcaption></figure></div>' +
+      '<div class="vw-doc" tabindex="0"></div>';
+    document.body.appendChild(root);
+    const $ = sel => root.querySelector(sel);
+    const title = $('.vw-title'), count = $('.vw-count'), dl = $('.vw-dl'), closeBtn = $('.vw-close');
+    const prevBtn = $('.vw-prev'), nextBtn = $('.vw-next'), stage = $('.vw-stage'), img = $('.vw-img'), cap = $('.vw-cap'), doc = $('.vw-doc');
+    let items = [], idx = 0, mode = 'gallery', opener = null, token = 0, isOpen = false;
+
+    function fit() {                                   // scale the photo to fill the stage, never past its natural size
+      if (mode !== 'gallery' || !img.naturalWidth) return;
+      const aw = stage.clientWidth - 24, ah = stage.clientHeight - 24 - (cap.textContent ? 48 : 0);
+      const k = Math.min(1, aw / img.naturalWidth, ah / img.naturalHeight);
+      img.style.width = Math.round(img.naturalWidth * k) + 'px';
+      img.style.height = Math.round(img.naturalHeight * k) + 'px';
+    }
+    function show(i) {
+      idx = Math.max(0, Math.min(items.length - 1, i));
+      const it = items[idx], mine = ++token;
+      cap.textContent = it.caption || '';
+      count.textContent = items.length > 1 ? `${idx + 1} / ${items.length}` : '';
+      prevBtn.disabled = idx === 0; nextBtn.disabled = idx === items.length - 1;
+      img.alt = it.alt || ''; img.style.visibility = 'hidden';
+      img.style.width = img.style.height = '';
+      img.onload = () => { if (mine !== token) return; fit(); img.style.visibility = ''; };
+      img.onerror = () => { if (mine !== token) return; cap.textContent = 'This image could not be loaded.'; };
+      img.src = it.src;
+      for (const j of [idx - 1, idx + 1]) if (items[j]) new Image().src = items[j].src;   // warm the neighbours
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (mode === 'gallery' && e.key === 'ArrowLeft') { e.preventDefault(); show(idx - 1); }
+      else if (mode === 'gallery' && e.key === 'ArrowRight') { e.preventDefault(); show(idx + 1); }
+      else if (e.key === 'Tab') {                      // keep focus inside the window
+        const f = [...root.querySelectorAll('button, a[href], [tabindex="0"]')].filter(el => !el.disabled && !el.hidden && el.offsetParent !== null);
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (!root.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    }
+    function open(o) {
+      items = o.items; mode = o.mode || 'gallery'; opener = o.opener || null;
+      title.textContent = o.title || '';
+      dl.hidden = !o.download;
+      if (o.download) { dl.href = o.download; dl.setAttribute('download', ''); }
+      root.classList.toggle('mode-doc', mode === 'doc');
+      if (mode === 'doc') {
+        doc.innerHTML = items.map(it => `<img src="${it.src}" alt="${esc(it.alt || '')}">`).join('');
+        doc.scrollTop = 0;
+      } else show(o.index || 0);
+      root.classList.add('open'); isOpen = true;
+      document.documentElement.style.overflow = 'hidden';
+      document.addEventListener('keydown', onKey, true);
+      (mode === 'doc' ? doc : closeBtn).focus({ preventScroll: true });
+    }
+    function close() {
+      if (!isOpen) return;
+      isOpen = false; token++;
+      root.classList.remove('open');
+      document.documentElement.style.overflow = '';
+      document.removeEventListener('keydown', onKey, true);
+      img.removeAttribute('src');
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    }
+
+    closeBtn.addEventListener('click', close);
+    prevBtn.addEventListener('click', () => show(idx - 1));
+    nextBtn.addEventListener('click', () => show(idx + 1));
+    root.addEventListener('click', e => { if (!e.target.closest('.vw-bar, .vw-nav, .vw-frame, .vw-doc img')) close(); });
+    window.addEventListener('resize', () => { if (isOpen) fit(); });
+    let sx = null, sy = null;                           // swipe left/right through a gallery
+    stage.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { sx = e.clientX; sy = e.clientY; } });
+    stage.addEventListener('pointerup', e => {
+      if (sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(idx + (dx < 0 ? 1 : -1));
+    });
+
+    document.addEventListener('click', e => {
+      const t = e.target.closest('[data-viewer]');
+      if (!t) return;
+      e.preventDefault();
+      if (t.dataset.doc) {
+        const name = t.dataset.title || 'Document';
+        open({ mode: 'doc', title: name, download: t.dataset.download, opener: t,
+          items: t.dataset.doc.split(',').map((src, n) => ({ src, alt: `${name}, page ${n + 1}` })) });
+        return;
+      }
+      const group = [...document.querySelectorAll('[data-viewer]')].filter(el => el.dataset.viewer === t.dataset.viewer && !el.dataset.doc);
+      open({ opener: t, index: group.indexOf(t), items: group.map(el => {
+        const im = el.querySelector('img');
+        return { src: el.dataset.full || (im && im.src), alt: im ? im.alt : '', caption: el.dataset.caption || '' };
+      }) });
+    });
+    return { open, close };
+  })();
+
+  // ----- sub-menu pop-up · MODE C -----
+  // The top card slides + grows out from under the parent. Each card below then
+  // slides STRAIGHT DOWN, emerging from under the card above it, once it's out.
+  // Reusable so any nav item can own its own popout (e.g. "past projects",
+  // "creative work") — each gets independent open/close state.
+  const setBox = (el, b) => {
+    el.style.left = b.x + 'px'; el.style.top = b.y + 'px';
+    el.style.width = b.w + 'px'; el.style.height = b.h + 'px';
+  };
+  const openBox = c => ({ x: c.x, y: c.y, w: c.w, h: c.h });
+  const CARD_MOVE = 'left .17s cubic-bezier(.2,.7,.3,1), top .17s cubic-bezier(.2,.7,.3,1), width .17s cubic-bezier(.2,.7,.3,1), height .17s cubic-bezier(.2,.7,.3,1)';
+
+  const jumpTo = (el, box) => { el.style.transition = 'none'; setBox(el, box); void el.offsetWidth; };
+  const glideTo = (el, box) => { el.style.transition = CARD_MOVE; setBox(el, box); };
+
+  const submenus = [];
+  function makeSubmenu(parent, cards) {
+    let open = false;
+    const restBox = () => ({ x: parent.x, y: parent.y, w: parent.w, h: parent.h });   // hidden home: behind the parent
+
+    function showTop() {                       // top card: slide + grow out from under the parent
+      const el = cards[0].el;
+      el.style.zIndex = 500;                   // elevate only THIS card now, so it can't be
+      el.classList.add('open');                // out-ranked by a lower card still sitting hidden
+      jumpTo(el, restBox()); glideTo(el, openBox(cards[0])); el.style.pointerEvents = '';
+    }
+    function showLower() {                      // the rest: start behind the top card, slide straight down together
+      for (let i = 1; i < cards.length; i++) {
+        const el = cards[i].el;
+        el.style.zIndex = 500 + i;             // elevated only once it actually starts moving into view
+        el.classList.add('open');
+        jumpTo(el, openBox(cards[0])); glideTo(el, openBox(cards[i])); el.style.pointerEvents = '';
+      }
+    }
+    function hideLower() {                     // the rest: slide straight up, back behind the top card
+      for (let i = 1; i < cards.length; i++) {
+        const el = cards[i].el;
+        glideTo(el, openBox(cards[0])); el.style.pointerEvents = 'none';
+      }
+    }
+    function hideTop() {                        // top card retracts under the parent; lowers tuck home behind it
+      glideTo(cards[0].el, restBox()); cards[0].el.style.pointerEvents = 'none';
+      for (let i = 1; i < cards.length; i++) jumpTo(cards[i].el, restBox());
+    }
+    function openSub() {
+      if (open) return; open = true;
+      showTop();
+      setTimeout(() => { if (open) showLower(); }, 160);      // once the top is out
+    }
+    function closeSub() {                       // the exact reverse of openSub
+      if (!open) return; open = false;
+      hideLower();
+      setTimeout(() => {
+        if (!open) { hideTop(); cards.forEach((c, i) => { c.el.style.zIndex = -i; c.el.classList.remove('open'); }); }
+      }, 160);       // once the lowers are back up
+    }
+
+    // all cards start hidden behind the parent (nothing shows until it's clicked)
+    cards.forEach((c, i) => { c.el.style.zIndex = -i; jumpTo(c.el, restBox()); c.el.style.pointerEvents = 'none'; });
+    parent.onClick = () => open ? closeSub() : openSub();
+    document.addEventListener('pointerdown', e => {
+      if (open && !parent.el.contains(e.target) && !cards.some(c => c.el.contains(e.target))) closeSub();
+    });
+    submenus.push({ close: closeSub });
+  }
+  makeSubmenu(cwo, cards);
+  makeSubmenu(creativeNav, creativeCards);
+  function closeSub() { submenus.forEach(s => s.close()); }   // showPage() closes whichever popout is open
+
+  // which nav block lights up for each page (project pages ride their parent's popout)
+  Object.assign(pageNav, {
+    home, tesla: teslaNav, haptic: hapticNav, fsae: fsaeNav, resume: resumeNav,
+    ghostrun: cwo, thermal: cwo, bike: cwo,
+    vision: creativeNav, film: creativeNav, sewing: creativeNav, website: creativeNav
+  });
+  activeNav = home;
+  placeBar(home, false);
+  
+    const TT = {
+      // constants from the spec
+      TARGET_VELOCITY: 2.09,        // rad/s, ~20 RPM (visual)
+      MAX_RATE: 4.0,
+      RATE_SMOOTHING_ALPHA: 0.20,   // ~4x faster audio catch-up
+      SPRING_BACK_MS: 110,          // ~1/4 of the original spring-back time
+      IDLE_EASE: 0.28,              // how fast the disc spins up / down toward rest
+      RING_BUFFER_SECONDS: 120,
+      DISPLAY_FPS: 12,
+      VOLUME_MAX: 127,
+      VOLUME_STEP: 4,
+      // runtime
+      booted: false, audioReady: false, audioInitting: false,
+      raf: null, oledTimer: null, lastTs: 0,
+      // platter
+      state: 'IDLE',                // IDLE | GRABBED | RELEASING
+      angle: 0, vel: 0,             // starts stopped (paused)
+      grabOffset: 0, prevAngle: 0, prevTime: 0,
+      releaseStart: 0, releaseVel: 0,
+      smoothedRate: 1, behind: 0,
+      scrub: null,                  // null | 'ff' | 'rew' — overrides audio rate while held
+      // transport / mixer
+      playing: false, muted: true, volume: 64,
+      trackIndex: 0, meeting: false, micMuted: false, bt: true,
+      level: 0,
+      // audio graph
+      ctx: null, ring: null, volGain: null, linkGain: null,
+      analyser: null, meterBuf: null, tracks: [], meetingTrack: null
+    };
+
+    const ttPlatter = document.getElementById('ttPlatter');
+    const ttOled = document.getElementById('ttOled');
+    const ttKnob = document.getElementById('ttKnob');
+    const PLATTER_SIZE = 168;       // disc diameter (px) — kept in sync with the concentric corner
+
+    // simple monochrome button glyphs (fill follows text color)
+    const ICON = {
+      play:    '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+      pause:   '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+      prev:    '<svg viewBox="0 0 24 24"><path d="M7 6h2v12H7zM19 6l-9 6 9 6z"/></svg>',
+      next:    '<svg viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM5 6l9 6-9 6z"/></svg>',
+      mic:     '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/></svg>',
+      micOff:  '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+      bt:      '<svg viewBox="0 0 24 24"><path d="M17.7 7.7L12 2h-1v7.6L6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 11 14.4V22h1l5.7-5.7-4.3-4.3 4.3-4.3zM13 5.8l1.9 1.9L13 9.6V5.8zm1.9 10.5L13 18.2v-3.8l1.9 1.9z"/></svg>'
+    };
+
+    // ---- AudioWorklet: variable-rate ring-buffer reader (handles reverse) ----
+    const ttWorkletSrc = `
+      class RingReader extends AudioWorkletProcessor {
+        static get parameterDescriptors() {
+          return [
+            { name: 'rate', defaultValue: 1, automationRate: 'k-rate' },
+            { name: 'playing', defaultValue: 0, automationRate: 'k-rate' }
+          ];
+        }
+        constructor() {
+          super();
+          this.buf = null; this.len = 0;
+          this.live = 0; this.read = 0;
+          this.win = 120 * sampleRate;
+          this.tick = 0;
+          this.port.onmessage = (e) => {
+            const d = e.data;
+            if (d.type === 'load') { this.buf = d.buffer; this.len = d.buffer.length; this.live = 0; this.read = 0; }
+            else if (d.type === 'reset') { this.live = 0; this.read = 0; }
+          };
+        }
+        process(inputs, outputs, params) {
+          const out = outputs[0]; const ch0 = out[0]; const n = ch0.length;
+          const rate = params.rate[0];
+          const playing = params.playing[0] > 0.5;
+          if (!this.buf) { for (let i=0;i<n;i++){ ch0[i]=0; if(out[1]) out[1][i]=0; } return true; }
+          const len = this.len;
+          for (let i=0;i<n;i++){
+            if (playing) this.live += 1;                 // live edge advances at 1x wall time
+            this.read += rate;                           // read head follows platter
+            let clamped = false;
+            if (this.read >= this.live) { this.read = this.live; clamped = true; }  // can't read the future
+            let s = 0;
+            const behind = this.live - this.read;
+            // paused + caught up to the frozen present => nothing to play => silence
+            const dead = clamped && !playing;
+            if (!dead && this.read >= 0 && behind <= this.win) {
+              let pos = this.read % len; if (pos < 0) pos += len;
+              const i0 = Math.floor(pos); const frac = pos - i0; const i1 = (i0 + 1) % len;
+              s = this.buf[i0]*(1-frac) + this.buf[i1]*frac;   // linear interpolation
+            }
+            ch0[i] = s; if (out[1]) out[1][i] = s;
+          }
+          this.tick += n;
+          if (this.tick >= 2048) { this.tick = 0; this.port.postMessage({ behind: (this.live - this.read)/sampleRate }); }
+          return true;
+        }
+      }
+      registerProcessor('ring-reader', RingReader);
+    `;
+
+    // download an mp3 and decode it into a mono Float32Array for the ring buffer
+    async function ttDecode(url) {
+      const resp = await fetch(url);
+      const arr = await resp.arrayBuffer();
+      const audioBuf = await TT.ctx.decodeAudioData(arr);     // resampled to ctx rate
+      const n = audioBuf.length, chs = audioBuf.numberOfChannels;
+      const out = new Float32Array(n);
+      for (let c = 0; c < chs; c++) {
+        const d = audioBuf.getChannelData(c);
+        for (let i = 0; i < n; i++) out[i] += d[i] / chs;     // downmix to mono
+      }
+      return out;
+    }
+
+    function ttBuildTracks() {
+      const sr = TT.ctx.sampleRate;
+      const mk = (secs, fn) => { const N = Math.floor(secs*sr); const d = new Float32Array(N); fn(d, sr, N); return d; };
+
+      // real tracks loaded from /audio (decoded async; data filled in when ready)
+      TT.tracks = [
+        { name: 'Soul', artist: 'Ketsa', url: 'audio/song1.mp3', data: null },
+        { name: 'Beautiful Day', artist: 'Mr Smith', url: 'audio/song2.mp3', data: null }
+      ];
+      TT.tracks.forEach((t, i) => {
+        ttDecode(t.url).then(d => {
+          t.data = d;
+          if (!TT.meeting && TT.trackIndex === i) ttLoadSource();   // play once decoded
+        }).catch(e => console.error('audio decode failed:', t.url, e));
+      });
+
+      // Meeting — talking-like formant babble (~8s loop)
+      TT.meetingTrack = { name: 'All-hands', artist: 'Meeting recording', data: mk(8, (d, sr) => {
+        let syl = 0, sylEnd = 0, f0 = 130, open = 0;
+        for (let i=0;i<d.length;i++){
+          const t = i/sr;
+          if (t > sylEnd) {                                  // new syllable
+            const speaking = Math.random() > 0.25;
+            const dur = 0.12 + Math.random()*0.22;
+            sylEnd = t + dur; open = speaking ? 1 : 0;
+            f0 = 110 + Math.random()*70;
+          }
+          let s = 0;
+          if (open) {
+            const env = Math.sin(Math.PI * (1 - (sylEnd - t)/0.3 % 1));
+            s += Math.sin(2*Math.PI*f0*t) * 0.3;
+            s += Math.sin(2*Math.PI*f0*2.2*t) * 0.15;        // formant-ish
+            s += Math.sin(2*Math.PI*f0*3.5*t) * 0.08;
+            s *= Math.max(0, env);
+          }
+          d[i] = Math.tanh(s*1.4)*0.7;
+        }
+      }) };
+    }
+
+    async function ttEnsureAudio() {
+      if (TT.audioReady || TT.audioInitting) { if (TT.ctx) TT.ctx.resume(); return; }
+      TT.audioInitting = true;
+      try {
+        TT.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const blob = new Blob([ttWorkletSrc], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        await TT.ctx.audioWorklet.addModule(url);
+        URL.revokeObjectURL(url);
+        TT.ring = new AudioWorkletNode(TT.ctx, 'ring-reader', { outputChannelCount: [2] });
+        TT.volGain = TT.ctx.createGain();
+        TT.linkGain = TT.ctx.createGain();   // bluetooth link gate
+        TT.analyser = TT.ctx.createAnalyser();
+        TT.analyser.fftSize = 256;
+        TT.meterBuf = new Float32Array(TT.analyser.fftSize);
+        TT.ring.connect(TT.volGain).connect(TT.linkGain).connect(TT.analyser).connect(TT.ctx.destination);
+        TT.ring.port.onmessage = e => { if (e.data && e.data.behind != null) TT.behind = e.data.behind; };
+        ttBuildTracks();
+        ttLoadSource();
+        ttApplyVolume(); ttApplyMute(); ttApplyLink(); ttApplyPlaying();
+        TT.audioReady = true;
+        await TT.ctx.resume();
+      } catch (err) {
+        console.error('Turntable audio init failed', err);
+      }
+      TT.audioInitting = false;
+    }
+
+    function ttLoadSource() {
+      if (!TT.ring) return;
+      const src = TT.meeting ? TT.meetingTrack : TT.tracks[TT.trackIndex];
+      if (!src || !src.data) return;            // not decoded yet — will load when ready
+      TT.ring.port.postMessage({ type: 'load', buffer: src.data });
+      TT.behind = 0;
+    }
+
+    function ttApplyVolume() {
+      if (TT.volGain) TT.volGain.gain.value = Math.pow(TT.volume / TT.VOLUME_MAX, 2);
+      ttKnob.style.setProperty('--knob', (TT.volume / TT.VOLUME_MAX * 300 - 150) + 'deg');
+      const slider = document.getElementById('phVol');
+      if (slider && +slider.value !== TT.volume) slider.value = TT.volume;
+    }
+    function ttApplyMute() {
+      // cosmetic only — drives the OLED face mouth. The button always shows the plain mic. No audio change.
+      document.getElementById('ttMute').innerHTML = ICON.mic;
+    }
+    function ttApplyLink() {        // bluetooth link stays open; button is decorative only
+      if (TT.linkGain) TT.linkGain.gain.value = 1;
+    }
+    function ttApplyPlaying() {
+      if (TT.ring) TT.ring.parameters.get('playing').value = TT.playing ? 1 : 0;
+      document.getElementById('ttPlay').innerHTML = TT.playing ? ICON.pause : ICON.play;
+      // phone shows the music transport: paused while a meeting is live on the device
+      const phonePlaying = TT.playing && !TT.meeting;
+      const p = document.getElementById('phPlay');
+      if (p) p.innerHTML = phonePlaying ? ICON.pause : ICON.play;
+    }
+    function ttSkip(dir) {         // previous / next track (wraps), resets the ring buffer
+      if (TT.meeting) return;
+      const n = TT.tracks.length;
+      const i = (TT.trackIndex + dir + n) % n;
+      const sel = document.getElementById('phTrack'); if (sel) sel.value = i;
+      ttSelectTrack(i);
+    }
+
+    function ttSetPlaying(v) {
+      TT.playing = v;
+      // snap the platter + the audio rate so play/pause is instant on the device
+      // (no audible pitch-glide from the disc easing up or down)
+      if (TT.state === 'IDLE') {
+        TT.vel = v ? TT.TARGET_VELOCITY : 0;
+        TT.smoothedRate = v ? 1 : 0;
+        if (TT.ring) TT.ring.parameters.get('rate').value = TT.smoothedRate;
+      }
+      ttApplyPlaying();
+    }
+    function ttSetVolume(v) { TT.volume = Math.max(0, Math.min(TT.VOLUME_MAX, v)); ttApplyVolume(); }
+
+    function ttSelectTrack(i) {
+      TT.trackIndex = i;
+      const tk = TT.tracks[i];
+      document.getElementById('npTitle').textContent = tk.name;
+      document.getElementById('npArtist').textContent = tk.artist;
+      if (!TT.meeting) ttLoadSource();         // changing track resets the ring buffer
+    }
+
+    function ttSetMeeting(v) {
+      TT.meeting = v;
+      const btn = document.getElementById('phMeeting');
+      btn.textContent = v ? 'Leave' : 'Join';   // notification button reflects state
+      btn.classList.toggle('in', v);
+      ttLoadSource();                            // switches the source between music / meeting
+    }
+
+    // ---------- platter geometry & rendering ----------
+    function ttSizePlatter() {
+      const dpr = window.devicePixelRatio || 1;
+      const size = PLATTER_SIZE;
+      ttPlatter.width = size * dpr; ttPlatter.height = size * dpr;
+      const g = ttPlatter.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function ttPointerAngle(e) {
+      const r = ttPlatter.getBoundingClientRect();
+      return Math.atan2(e.clientY - (r.top + r.height/2), e.clientX - (r.left + r.width/2));
+    }
+    function angNorm(a) { while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; return a; }
+
+    ttPlatter.addEventListener('pointerdown', e => {
+      ttEnsureAudio();
+      TT.state = 'GRABBED';
+      const pa = ttPointerAngle(e);
+      TT.grabOffset = TT.angle - pa;
+      TT.prevAngle = TT.angle;
+      TT.prevTime = performance.now();
+      ttPlatter.setPointerCapture(e.pointerId);
+    });
+    ttPlatter.addEventListener('pointermove', e => {
+      if (TT.state !== 'GRABBED') return;
+      const now = performance.now();
+      const dt = Math.max(0.001, (now - TT.prevTime) / 1000);
+      const target = ttPointerAngle(e) + TT.grabOffset;
+      const dA = angNorm(target - TT.prevAngle);
+      TT.vel = dA / dt;                          // angular velocity follows pointer
+      TT.angle = TT.prevAngle + dA;
+      TT.prevAngle = TT.angle;
+      TT.prevTime = now;
+    });
+    function ttRelease(e) {
+      if (TT.state !== 'GRABBED') return;
+      TT.state = 'RELEASING';
+      TT.releaseStart = performance.now();
+      TT.releaseVel = TT.vel;
+      if (e && e.pointerId != null) { try { ttPlatter.releasePointerCapture(e.pointerId); } catch (_) {} }
+    }
+    ttPlatter.addEventListener('pointerup', ttRelease);
+    ttPlatter.addEventListener('pointercancel', ttRelease);
+
+    function ttDrawPlatter() {
+      const g = ttPlatter.getContext('2d');
+      const S = PLATTER_SIZE, c = S/2, R = c - 1;
+      g.clearRect(0, 0, S, S);
+      // brushed-aluminum disc, a touch lighter than the body so the screen pops
+      const grad = g.createRadialGradient(c, c*0.8, R*0.1, c, c, R);
+      grad.addColorStop(0, '#eef0f2');
+      grad.addColorStop(1, '#cfd3d7');
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(c, c, R, 0, Math.PI*2); g.fill();
+      // subtle machined rim
+      g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,0.12)';
+      g.beginPath(); g.arc(c, c, R - 1, 0, Math.PI*2); g.stroke();
+      // two reference dots ~2/3 to the edge, to show spin & direction
+      g.save(); g.translate(c, c); g.rotate(TT.angle);
+      g.fillStyle = '#3a3f45';
+      for (const a of [0, Math.PI]) {
+        g.beginPath(); g.arc(Math.cos(a)*R*0.66, Math.sin(a)*R*0.66, 6, 0, Math.PI*2); g.fill();
+      }
+      g.restore();
+    }
+
+    // ---------- OLED 128x64 monochrome ----------
+    // 5x7 pixel font (only the glyphs the screen needs)
+    const OLED_FONT = {
+      'V': ['10001','10001','10001','10001','10001','01010','00100'],
+      'O': ['01110','10001','10001','10001','10001','10001','01110'],
+      'L': ['10000','10000','10000','10000','10000','10000','11111'],
+      'I': ['11111','00100','00100','00100','00100','00100','11111'],
+      'E': ['11111','10000','10000','11110','10000','10000','11111'],
+      'T': ['11111','00100','00100','00100','00100','00100','00100'],
+      '-': ['00000','00000','00000','11111','00000','00000','00000'],
+      ' ': ['00000','00000','00000','00000','00000','00000','00000'],
+      '0': ['01110','10001','10011','10101','11001','10001','01110'],
+      '1': ['00100','01100','00100','00100','00100','00100','01110'],
+      '2': ['01110','10001','00001','00010','00100','01000','11111'],
+      '3': ['11111','00010','00100','00010','00001','10001','01110'],
+      '4': ['00010','00110','01010','10010','11111','00010','00010'],
+      '5': ['11111','10000','11110','00001','00001','10001','01110'],
+      '6': ['00110','01000','10000','11110','10001','10001','01110'],
+      '7': ['11111','00001','00010','00100','01000','01000','01000'],
+      '8': ['01110','10001','10001','01110','10001','10001','01110'],
+      '9': ['01110','10001','10001','01111','00001','00010','01100']
+    };
+    function oledText(g, str, x, y, s) {       // s = pixel size of each font dot
+      let cx = x;
+      for (const ch of str) {
+        const gl = OLED_FONT[ch] || OLED_FONT[' '];
+        for (let r = 0; r < 7; r++)
+          for (let c = 0; c < 5; c++)
+            if (gl[r][c] === '1') g.fillRect(cx + c*s, y + r*s, s, s);
+        cx += 6 * s;                            // 5 wide + 1 space
+      }
+    }
+    // 32×45 face bitmaps (row-major, MSB-first — same format as the firmware's
+    // SSD1306 buffer). Closed-mouth face and an open-mouth variant.
+    const FACE_W = 32, FACE_H = 45, FACE_X = 3, FACE_Y = 5;
+    const FACE_CLOSED = new Uint8Array([
+      0xff,0xff,0x80,0x00, 0xff,0xff,0xc0,0x00, 0xff,0xff,0xc0,0x00, 0xff,0xff,0xe0,0x00,
+      0xff,0xff,0xe0,0x00, 0xff,0xff,0xe0,0x00, 0xff,0xff,0xf0,0x00, 0xff,0xff,0xf0,0x00,
+      0xff,0xff,0xf8,0x00, 0xff,0xff,0xf8,0x00, 0xff,0xff,0xfc,0x00, 0xff,0xff,0xfc,0x00,
+      0xff,0xff,0xfc,0x00, 0xff,0xff,0xfe,0x00, 0xff,0xff,0xfe,0x00, 0xff,0xff,0xff,0x00,
+      0xff,0xff,0xff,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00,
+      0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xf0,0x00,0x00,0x00,
+      0xf0,0x00,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00,
+      0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00,
+      0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xfe,0x00,0x00, 0xfc,0x00,0x00,0x00,
+      0xf8,0x00,0x00,0x00, 0xf8,0x00,0x00,0x00, 0xf0,0x00,0x00,0x00, 0xf0,0x00,0x00,0x00,
+      0xe0,0x00,0x00,0x00, 0xe0,0x00,0x00,0x00, 0xc0,0x00,0x00,0x00, 0xc0,0x00,0x00,0x00,
+      0xc0,0x00,0x00,0x00
+    ]);
+    const FACE_OPEN = new Uint8Array([
+      0xff,0xfe,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x80,0x00, 0xff,0xff,0xc0,0x00,
+      0xff,0xff,0xe0,0x00, 0xff,0xff,0xf0,0x00, 0xff,0xff,0xf8,0x00, 0xff,0xff,0xfc,0x00,
+      0xff,0xff,0xf8,0x00, 0xff,0xff,0xe0,0x00, 0xff,0xff,0x80,0x00, 0xff,0xfe,0x00,0x00,
+      0xff,0xfe,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x80,0x00,
+      0xff,0xff,0x80,0x00, 0xff,0xff,0x80,0x00, 0xff,0xff,0x80,0x00, 0xff,0xff,0x00,0x00,
+      0xff,0xfc,0x80,0x00, 0xff,0xe6,0x00,0x00, 0xff,0x30,0x00,0x00, 0xfd,0x80,0x00,0x00,
+      0xf2,0x00,0x00,0x00, 0xfc,0x80,0x00,0x00, 0xff,0x20,0x00,0x00, 0xff,0xc8,0x00,0x00,
+      0xff,0xf2,0x00,0x00, 0xff,0xfc,0x80,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x80,0x00,
+      0xff,0xff,0x80,0x00, 0xff,0xff,0x00,0x00, 0xff,0xff,0x00,0x00, 0xfb,0xff,0x00,0x00,
+      0xf0,0xff,0x00,0x00, 0xf0,0x1e,0x00,0x00, 0xf0,0x00,0x00,0x00, 0xf0,0x00,0x00,0x00,
+      0xe0,0x00,0x00,0x00, 0xe0,0x00,0x00,0x00, 0xe0,0x00,0x00,0x00, 0xe0,0x00,0x00,0x00,
+      0xc0,0x00,0x00,0x00
+    ]);
+    function drawFaceBitmap(g, bytes) {
+      for (let r = 0; r < FACE_H; r++) {
+        for (let bx = 0; bx < 4; bx++) {
+          const byte = bytes[r * 4 + bx];
+          if (!byte) continue;
+          for (let b = 0; b < 8; b++) {
+            if (byte & (0x80 >> b)) g.fillRect(FACE_X + bx * 8 + b, FACE_Y + r, 1, 1);
+          }
+        }
+      }
+    }
+    function ttDrawOled() {
+      const g = ttOled.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = '#000'; g.fillRect(0, 0, 120, 56);
+
+      // ---- left: 32x45 face bitmap, open when unmuted, closed when muted ----
+      g.fillStyle = '#fff';
+      drawFaceBitmap(g, TT.muted ? FACE_CLOSED : FACE_OPEN);
+
+      // ---- right: VOL and time-behind, that's all ----
+      g.fillStyle = '#fff';
+      const vol = Math.round(TT.volume / TT.VOLUME_MAX * 10);
+      oledText(g, 'VOL ' + vol, 45, 4, 2);
+      const sec = Math.min(120, Math.max(0, Math.round(TT.behind)));
+      oledText(g, sec === 0 ? 'LIVE' : 'T-' + sec, 45, 30, 2);
+    }
+
+    // ---------- volume knob (relative encoder) ----------
+    let knobPrev = null, knobAccum = 0;
+    const KNOB_STEP_RAD = 0.30;                  // radians per encoder click
+    function knobAngle(e) {
+      const r = ttKnob.getBoundingClientRect();
+      return Math.atan2(e.clientY - (r.top + r.height/2), e.clientX - (r.left + r.width/2));
+    }
+    ttKnob.addEventListener('pointerdown', e => {
+      ttEnsureAudio();
+      knobPrev = knobAngle(e); knobAccum = 0;
+      ttKnob.setPointerCapture(e.pointerId);
+    });
+    ttKnob.addEventListener('pointermove', e => {
+      if (knobPrev == null) return;
+      const a = knobAngle(e);
+      knobAccum += angNorm(a - knobPrev);
+      knobPrev = a;
+      while (knobAccum >= KNOB_STEP_RAD) { knobAccum -= KNOB_STEP_RAD; ttSetVolume(TT.volume + TT.VOLUME_STEP); }
+      while (knobAccum <= -KNOB_STEP_RAD) { knobAccum += KNOB_STEP_RAD; ttSetVolume(TT.volume - TT.VOLUME_STEP); }
+    });
+    function knobUp(e) { knobPrev = null; if (e && e.pointerId != null) { try { ttKnob.releasePointerCapture(e.pointerId); } catch (_) {} } }
+    ttKnob.addEventListener('pointerup', knobUp);
+    ttKnob.addEventListener('pointercancel', knobUp);
+
+    // ---------- main animation loop ----------
+    function ttFrame(ts) {
+      if (!hapticActive()) { TT.raf = null; return; }
+      const dt = Math.min(0.05, TT.lastTs ? (ts - TT.lastTs) / 1000 : 0.016);
+      TT.lastTs = ts;
+
+      // disc rest velocity matches the audio rate: stopped when paused, fast
+      // forward while catching up, reverse while scrubbing back. FF only spins
+      // the disc fast while we're still behind; once we hit live, the platter
+      // eases back to normal so it matches the resumed 1x playback.
+      let restVel = TT.playing ? TT.TARGET_VELOCITY : 0;
+      if (TT.scrub === 'ff' && TT.behind > 0.3) restVel = TT.TARGET_VELOCITY * TT.MAX_RATE;
+      if (TT.scrub === 'rew')                   restVel = -TT.TARGET_VELOCITY;
+      if (TT.state === 'IDLE') {
+        TT.vel += (restVel - TT.vel) * TT.IDLE_EASE;         // fast spin-up / spin-down
+        TT.angle += TT.vel * dt;
+      } else if (TT.state === 'RELEASING') {
+        const t = (ts - TT.releaseStart) / TT.SPRING_BACK_MS;
+        if (t >= 1) { TT.vel = restVel; TT.state = 'IDLE'; }
+        else { const e = 1 - (1 - t) * (1 - t); TT.vel = TT.releaseVel + (restVel - TT.releaseVel) * e; }
+        TT.angle += TT.vel * dt;
+      }
+      // GRABBED: angle/vel are driven by the pointer handler
+
+      let raw = TT.vel / TT.TARGET_VELOCITY;
+      raw = Math.max(-TT.MAX_RATE, Math.min(TT.MAX_RATE, raw));
+      TT.smoothedRate += TT.RATE_SMOOTHING_ALPHA * (raw - TT.smoothedRate);
+      // hold-to-scrub overrides the rate while behind: skip-forward fast-forwards
+      // until caught up, then drops to 1x so live playback resumes seamlessly;
+      // skip-back plays in reverse at real-time -1x
+      let outRate = TT.smoothedRate;
+      if (TT.scrub === 'ff' && TT.behind > 0.3) outRate = TT.MAX_RATE;
+      if (TT.scrub === 'rew')                   outRate = -1;
+      if (TT.ring) TT.ring.parameters.get('rate').value = outRate;
+
+      // output level meter (post everything the user hears)
+      if (TT.analyser) {
+        TT.analyser.getFloatTimeDomainData(TT.meterBuf);
+        let sum = 0; for (let i=0;i<TT.meterBuf.length;i++) sum += TT.meterBuf[i]*TT.meterBuf[i];
+        const rms = Math.sqrt(sum / TT.meterBuf.length);
+        TT.level += ((Math.min(1, rms*3)) - TT.level) * 0.3;
+        document.getElementById('spkMeter').style.width = (TT.level*100).toFixed(1) + '%';
+      }
+
+      ttDrawPlatter();
+      TT.raf = requestAnimationFrame(ttFrame);
+    }
+
+    function initTurntable() {
+      requestAnimationFrame(() => {
+        ttSizePlatter();
+        if (!TT.raf) { TT.lastTs = 0; TT.raf = requestAnimationFrame(ttFrame); }
+        if (!TT.oledTimer) TT.oledTimer = setInterval(ttDrawOled, Math.round(1000 / TT.DISPLAY_FPS));
+        if (!TT.booted) {
+          // now-playing labels
+          TT.tracksMeta = [['Soul', 'Ketsa'], ['Beautiful Day', 'Mr Smith']];
+          document.getElementById('npTitle').textContent = TT.tracksMeta[0][0];
+          document.getElementById('npArtist').textContent = TT.tracksMeta[0][1];
+          // phone transport: back · play/pause · forward
+          document.getElementById('phPrev').addEventListener('click', () => { ttEnsureAudio(); ttSkip(-1); });
+          document.getElementById('phPlay').addEventListener('click', () => {
+            ttEnsureAudio();
+            if (TT.meeting) { TT.musicWasPlaying = !TT.musicWasPlaying; return; }   // music transport stays "paused" during a meeting
+            ttSetPlaying(!TT.playing);
+          });
+          document.getElementById('phNext').addEventListener('click', () => { ttEnsureAudio(); ttSkip(1); });
+          document.getElementById('phPrev').innerHTML = ICON.prev;
+          document.getElementById('phNext').innerHTML = ICON.next;
+          // phone meeting notification — join routes the meeting to the device
+          // (phone music pauses), leave returns to the music source
+          document.getElementById('phMeeting').addEventListener('click', () => {
+            ttEnsureAudio();
+            const joining = !TT.meeting;
+            if (joining) { TT.musicWasPlaying = TT.playing; ttSetMeeting(true); ttSetPlaying(true); }
+            else { ttSetMeeting(false); ttSetPlaying(!!TT.musicWasPlaying); }
+          });
+          // phone volume slider — mirrors the device knob
+          document.getElementById('phVol').addEventListener('input', e => { ttEnsureAudio(); ttSetVolume(+e.target.value); });
+          // device button row: mute · skip back · play/pause · skip forward · bluetooth
+          document.getElementById('ttMute').addEventListener('click', () => { TT.muted = !TT.muted; ttApplyMute(); });
+          // skip back / skip forward — press-and-hold scrubs when behind:
+          //   • behind → hold next to fast-forward toward live, hold prev to play in reverse
+          //   • at live → a tap is a track skip (the scrub just doesn't engage)
+          const armScrub = (btnId, mode, dir) => {
+            const b = document.getElementById(btnId);
+            const release = () => { if (TT.scrub === mode) TT.scrub = null; };
+            b.addEventListener('pointerdown', e => {
+              ttEnsureAudio();
+              if (TT.behind > 0.3) { TT.scrub = mode; b.setPointerCapture(e.pointerId); }
+              else { ttSkip(dir); }
+            });
+            b.addEventListener('pointerup', release);
+            b.addEventListener('pointercancel', release);
+            b.addEventListener('pointerleave', release);
+          };
+          armScrub('ttPrev', 'rew', -1);
+          armScrub('ttNext', 'ff', 1);
+          document.getElementById('ttPlay').addEventListener('click', () => { ttEnsureAudio(); ttSetPlaying(!TT.playing); });
+          // bluetooth button is decorative only — no behavior
+          // initial glyphs (before audio is initialized)
+          document.getElementById('ttPrev').innerHTML = ICON.prev;
+          document.getElementById('ttNext').innerHTML = ICON.next;
+          document.getElementById('ttBt').innerHTML = ICON.bt;
+          ttApplyMute(); ttApplyPlaying(); ttApplyLink();
+          TT.booted = true;
+          ttEnsureAudio();      // build the graph and start decoding the tracks now (the context stays suspended until the first click), so the first press plays without a wait
+        }
+      });
+    }
+    function stopTurntable() {
+      if (TT.raf) { cancelAnimationFrame(TT.raf); TT.raf = null; }
+      if (TT.oledTimer) { clearInterval(TT.oledTimer); TT.oledTimer = null; }
+      if (TT.playing) ttSetPlaying(false);     // pause audio when you leave the page
+    }
+    window.addEventListener('resize', () => {
+      if (hapticActive()) ttSizePlatter();
+      if (currentPage === 'ghostrun') grResize();
+    });
+
+    // ---------- Ghost Runners: static street map + looping ghost dots ----------
+    const GR_SPEED = 50;               // playback multiplier (2x — 1888s longest run -> ~38s loop)
+    const GR_COLORS = { pr:'#f1c40f', median:'#3f8f5a', other:'#111' };
+    // Only ONE dot each is called out: the single closest-to-median run on the main route,
+    // and the main route's PR (other routes' PRs fold into the plain gray pack, like
+    // top10/last5/worst5 already do).
+    function grVisualGroup(run) {
+      if (run.id === GR.prId) return 'pr';
+      if (run.id === GR.medianId) return 'median';
+      return 'other';
+    }
+    const GR_ICON_PLAY  = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    const GR_ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+    const GR = { data: null, playing: true, elapsed: 0, lastTs: 0, raf: null, scrubbing: false, booted: false, prId: null, medianId: null };
+    const grCanvas  = document.getElementById('grCanvas');
+    const grPlayBtn = document.getElementById('grPlayBtn');
+    const grSlider  = document.getElementById('grSlider');
+    const grTimeEl  = document.getElementById('grTime');
+
+    function grFmt(s) {
+      s = Math.max(0, Math.round(s));
+      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    }
+
+    function grResize() {
+      const box = grCanvas.getBoundingClientRect();
+      if (!box.width) return;
+      const dpr = window.devicePixelRatio || 1;
+      grCanvas.width = box.width * dpr; grCanvas.height = box.height * dpr;
+      grCanvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // position of one run's dot at elapsed time t (ghost-space units), + whether it has finished
+    function grPosAt(run, t) {
+      const dt = GR.data.dt, xy = run.xy;
+      const lastIdx = xy.length / 2 - 1;
+      if (t - run.t0 >= run.duration - run.t0) {
+        return { x: xy[lastIdx * 2], y: xy[lastIdx * 2 + 1], finished: true };
+      }
+      let localT = Math.max(0, t - run.t0);
+      const idxF = localT / dt;
+      let i = Math.min(Math.floor(idxF), lastIdx - 1);
+      const frac = idxF - i;
+      const x0 = xy[i * 2], y0 = xy[i * 2 + 1], x1 = xy[(i + 1) * 2], y1 = xy[(i + 1) * 2 + 1];
+      return { x: x0 + (x1 - x0) * frac, y: y0 + (y1 - y0) * frac, finished: false };
+    }
+
+    function grDraw() {
+      if (!GR.data) return;
+      const ctx = grCanvas.getContext('2d');
+      const box = grCanvas.getBoundingClientRect();
+      const scale = box.width / GR.data.viewBox[0];        // ghost-space units -> CSS px
+      ctx.clearRect(0, 0, box.width, box.height);
+      const t = GR.elapsed;
+      const splitByRoute = {}; GR.data.routes.forEach(r => splitByRoute[r.id] = r.splitT);
+      for (const run of GR.data.runs) {                     // re-sorted so pack -> median -> pr (pr always on top)
+        const vg = grVisualGroup(run);
+        const p = grPosAt(run, t);
+        let opacity = p.finished ? 0.4 : 1;
+        const split = splitByRoute[run.route];
+        if (run.route !== 1 && split != null && t > split) opacity *= 0.7;
+        ctx.globalAlpha = vg === 'other' ? opacity * 0.25 : opacity;
+        ctx.fillStyle = GR_COLORS[vg];
+        ctx.beginPath();
+        ctx.arc(p.x * scale, p.y * scale, vg === 'other' ? 4 : 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function grLoop(ts) {
+      if (!GR.lastTs) GR.lastTs = ts;
+      const realDt = (ts - GR.lastTs) / 1000;
+      GR.lastTs = ts;
+      if (GR.playing && !GR.scrubbing && GR.data) {
+        GR.elapsed = (GR.elapsed + realDt * GR_SPEED) % GR.data.durationMax;
+      }
+      grDraw();
+      if (GR.data) {
+        grSlider.value = Math.round(GR.elapsed);
+        grTimeEl.textContent = grFmt(GR.elapsed) + ' / ' + grFmt(GR.data.durationMax);
+      }
+      GR.raf = requestAnimationFrame(grLoop);
+    }
+
+    function initGhostRun() {
+      grResize();
+      requestAnimationFrame(grResize);           // fallback once layout settles
+      if (!GR.booted) {
+        GR.booted = true;
+        grPlayBtn.innerHTML = GR_ICON_PAUSE;
+        grPlayBtn.addEventListener('click', () => {
+          GR.playing = !GR.playing;
+          grPlayBtn.innerHTML = GR.playing ? GR_ICON_PAUSE : GR_ICON_PLAY;
+        });
+        grSlider.addEventListener('pointerdown', () => { GR.scrubbing = true; });
+        grSlider.addEventListener('input', () => { GR.elapsed = +grSlider.value; grDraw(); });
+        const endScrub = () => { GR.scrubbing = false; };
+        grSlider.addEventListener('pointerup', endScrub);
+        grSlider.addEventListener('change', endScrub);
+        fetch('ghost-run/ghosts.json').then(r => r.json()).then(d => {
+          // the main route = whichever has the most runs ("my normal loop")
+          const counts = {}; d.runs.forEach(r => counts[r.route] = (counts[r.route] || 0) + 1);
+          const mainRoute = +Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b);
+          // single PR dot: the main route's PR only (other routes' PRs fold into the gray pack)
+          const prRun = d.runs.find(r => r.route === mainRoute && r.group === 'pr');
+          GR.prId = prRun ? prRun.id : null;
+          // single median dot: of the main route's "median" candidates, the one closest to
+          // the route's true median duration
+          const durs = d.runs.filter(r => r.route === mainRoute).map(r => r.duration).sort((a, b) => a - b);
+          const trueMedian = durs[Math.floor(durs.length / 2)];
+          let medianRun = null, bestDiff = Infinity;
+          d.runs.forEach(r => {
+            if (r.route === mainRoute && r.group === 'median') {
+              const diff = Math.abs(r.duration - trueMedian);
+              if (diff < bestDiff) { bestDiff = diff; medianRun = r; }
+            }
+          });
+          GR.medianId = medianRun ? medianRun.id : null;
+
+          const rank = r => r.id === GR.prId ? 2 : r.id === GR.medianId ? 1 : 0;
+          d.runs.sort((a, b) => rank(a) - rank(b));   // pack -> median -> pr, so pr/median always draw on top
+          GR.data = d;
+          grSlider.max = d.durationMax;
+        }).catch(e => console.error('ghost runners data failed to load', e));
+      }
+      if (!GR.raf) { GR.lastTs = 0; GR.raf = requestAnimationFrame(grLoop); }
+    }
+    function stopGhostRun() {
+      if (GR.raf) { cancelAnimationFrame(GR.raf); GR.raf = null; }
+    }
+
+  // open the home page (now that the turntable code above is defined)
+
+  // ---------- mobile layout: the static content shown as one column of blocks ----------
+  matchMedia('(max-width: 1023px)').addEventListener('change', () => location.reload());   // crossing the breakpoint (rotating a tablet)
+  const mmenu = SRC.querySelector('#mmenu'), mnav = SRC.querySelector('nav');
+  function setMenu(open) {
+    SRC.classList.toggle('menu-open', open);
+    document.documentElement.classList.toggle('menu-open', open);
+    mmenu.setAttribute('aria-expanded', open);
+    if (open) mnav.querySelectorAll('.group').forEach(sizeGroup);
+    mmenu.querySelector('.lbl').textContent = open ? 'close' : 'menu';
+  }
+  // a group's open height, so its slide-down lands exactly on the list's size (the menu must be showing to measure)
+  function sizeGroup(li) {
+    const ul = li.querySelector(':scope > ul'), items = [...ul.children];
+    if (!items[0].offsetHeight) return;
+    ul.style.setProperty('--mh', items.reduce((h, x) => h + x.offsetHeight + 7, 0) + 9 + 'px');
+  }
+  function setGroup(li, open) { if (open) sizeGroup(li); li.classList.toggle('open', open); li.querySelector(':scope > button').setAttribute('aria-expanded', open); }
+  function mobileShow(page) {
+    SRC.dataset.current = page;
+    SRC.querySelectorAll('article').forEach(a => a.classList.toggle('on', a.dataset.route === page));
+    mnav.querySelectorAll('a').forEach(a => {
+      const on = a.getAttribute('href') === '#' + SLUG[page];
+      a.classList.toggle('on', on);
+      const g = a.closest('.group'); if (on && g) setGroup(g, true);
+    });
+    SRC.querySelector('#mhere-label').textContent = page === 'home' ? 'home' : PAGE_TITLE[page].toLowerCase();
+    setMenu(false);
+    if (page === 'haptic') ttFitMobile();
+    if (page === 'home') fitPortrait();
+  }
+  // the turntable's device is a fixed-size drawing: shrink it to fit narrow screens
+  // the portrait keeps its true proportions: its height is the two boxes beside it, so its column gets that height x the photo's aspect
+  function fitPortrait() {
+    if (!MOBILE) return;
+    const hd = SRC.querySelector(':scope > header'), h1 = hd.querySelector('h1'), bio = hd.querySelector('p'), img = hd.querySelector('.pw img');
+    if (!hd.offsetParent || !img.naturalWidth) return;
+    hd.style.gridTemplateColumns = '';
+    hd.style.gridTemplateColumns = `minmax(0, 1fr) ${(h1.offsetHeight + bio.offsetHeight + 7) * img.naturalWidth / img.naturalHeight}px`;
+  }
+  function ttFitMobile() {
+    if (!MOBILE) return;
+    const host = document.querySelector('.tt-host'), dev = host.querySelector('.tt-device'), ph = host.querySelector('.phone-frame'), spk = host.querySelector('.tt-speaker');
+    if (!host.offsetParent) return;
+    dev.style.zoom = ph.style.zoom = '';
+    const W = host.clientWidth;
+    dev.style.zoom = Math.min(1, W / dev.offsetWidth);
+    const room = W - spk.querySelector('.spk-graphic').offsetWidth - 12;
+    ph.style.zoom = Math.min(1, room / ph.offsetWidth);
+  }
+  function initMobile() {
+    SRC.querySelectorAll('video').forEach(v => { v.preload = 'metadata'; });   // marked preload="none" so the hidden copy on desktop never loads
+    SRC.querySelectorAll('.blk').forEach(el => el.classList.add('block', 'locked', 'plain', 'mblk'));      // same text rules as canvas blocks
+    SRC.querySelectorAll('.blk[data-kind="doc"]').forEach(el => { el.innerHTML = docCard(el); });          // resume preview card
+    for (const [key, host] of Object.entries(WIDGET_HOST))                                                  // widgets sit inline in their pages
+      SRC.querySelector(`[data-widget="${key}"]`).appendChild(document.querySelector(host));
+    SRC.querySelectorAll('a[data-gallery]').forEach(a => {                                                  // film thumbnails open the viewer
+      a.dataset.viewer = a.dataset.gallery; a.dataset.full = a.getAttribute('href');
+      const cap = a.closest('figure').querySelector('figcaption'); if (cap) a.dataset.caption = cap.textContent;
+    });
+    mmenu.addEventListener('click', () => setMenu(!SRC.classList.contains('menu-open')));
+    mnav.addEventListener('click', e => {
+      const g = e.target.closest('.group > button');
+      if (g) setGroup(g.parentElement, !g.parentElement.classList.contains('open'));
+      else if (e.target.closest('a')) setMenu(false);                                                      // also when it's the page you're on
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && SRC.classList.contains('menu-open')) setMenu(false); });
+    window.addEventListener('resize', () => { if (currentPage === 'haptic') ttFitMobile(); if (currentPage === 'home') fitPortrait(); });
+    const portrait = SRC.querySelector('.pw img'); if (!portrait.complete) portrait.addEventListener('load', fitPortrait);
+    if (document.fonts) document.fonts.ready.then(fitPortrait);
+  }
+  if (MOBILE) initMobile();
+
+  showPage(pageFromHash(), { history: false, instant: true });
+  window.addEventListener('popstate', route);
+  window.addEventListener('hashchange', route);
+  </script>
+  <script src="garden/garden.js?v=7"></script>
+</body>
+</html>
